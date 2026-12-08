@@ -1149,3 +1149,14 @@
   .hero-v2 .hero-side { order: 3; margin-top: 8px; }
   .hero-v2 .hero-side .hero-actions { display: none !important; }
 }
+
+/* ── Slim pickup bar above booking form (2026-12-07) ── */
+.pk-card.pk-card-top { padding: 10px 14px; margin-bottom: 18px; }
+.pk-card-top .pk-desc { display: none; }
+.pk-card-top .pk-head { align-items: center; }
+.pk-card-top .pk-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; flex: 1; }
+.pk-card-top .pk-title-sub { font-weight: 500; color: var(--text-muted); font-family: 'Inter', sans-serif; }
+@media (max-width: 600px) {
+  .pk-card-top .pk-title-sub { display: block; font-size: 0.8rem; margin-top: 2px; }
+  .pk-card-top .pk-dot { display: none; }
+}
