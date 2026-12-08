@@ -1,4 +1,12 @@
 {
-  "cleanUrls": true,
-  "trailingSlash": false
+  "cleanUrls": false,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/index", "destination": "/", "permanent": true },
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/:page((?!openai-business-profile-)[a-z0-9-]+)\\.html", "destination": "/:page", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/:page([a-z0-9-]+)", "destination": "/:page.html" }
+  ]
 }
