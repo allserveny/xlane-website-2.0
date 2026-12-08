@@ -1196,3 +1196,6 @@
 .pk-play { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--amber); color: var(--navy); font-size: 0.5rem; padding-left: 1px; text-decoration: none; }
 .pk-video-link { text-decoration: none; }
 .pk-video-link .pk-vtext { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ── Real car photos fill the card (2026-12-08) ── */
+.fleet-car-photo.fleet-car-real { object-fit: cover; object-position: center; }
