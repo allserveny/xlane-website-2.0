@@ -46,3 +46,15 @@
     var step = card ? card.getBoundingClientRect().width + 20 : t.clientWidth;
     t.scrollBy({ left: dir * step, behavior: 'smooth' });
   }
+
+  // How-it-works video popup (home page, phones)
+  function openHowVideo() {
+    var d = document.getElementById('howVideoDialog'); if (!d) return;
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    var v = document.getElementById('howVideoModal'); if (v) { v.play().catch(function(){}); }
+  }
+  function closeHowVideo() {
+    var d = document.getElementById('howVideoDialog'); if (!d) return;
+    var v = document.getElementById('howVideoModal'); if (v) v.pause();
+    if (d.close) d.close(); else d.removeAttribute('open');
+  }

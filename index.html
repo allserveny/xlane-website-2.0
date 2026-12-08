@@ -192,7 +192,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       <div class="section-eyebrow">Simple Process</div>
       <h2 class="section-title">Renting takes less than<br>5 minutes to book — here's how</h2>
       <p class="section-sub">Reserve online in minutes, then pick up contactless nearby or in person at our Long Island City office. Your choice.</p>
-      <div class="steps-grid">
+      <button type="button" class="xl-video-btn" onclick="openHowVideo()"><span class="xl-play" aria-hidden="true">▶</span> Watch how it works <span class="xl-video-len">(1 min)</span></button>
+      <div class="hiw-home-wrap">
+        <div class="steps-grid">
         <div class="step">
           <div class="step-num">1</div>
           <h3>Reserve Online</h3>
@@ -214,7 +216,12 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           <p>Take your Check-Out photos, then park in the drop-off area we text you or return the car to our office. Pickups and returns: <span style="white-space:nowrap">Mon–Sat,</span> <span style="white-space:nowrap">9am–6pm.</span></p>
         </div>
       </div>
-      <div class="steps-more"><a class="hiw-link" href="/how-it-works">See the full process →</a></div>
+        <div class="xl-video xl-video-side">
+          <video class="xl-video-el" controls playsinline preload="none" poster="assets/video/how-it-works-poster.webp" width="720" height="1280"><source src="assets/video/how-it-works.mp4" type="video/mp4">Your browser can't play this video.</video>
+          <p class="xl-video-note">Prices shown are examples. Rates vary by dates and availability.</p>
+        </div>
+      </div>
+<div class="steps-more"><a class="hiw-link" href="/how-it-works">See the full process →</a></div>
     </div>
   </section>
 
@@ -659,6 +666,11 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     <p>Hundreds of NYC drivers already trust XLane Rentals. Your next ride is a few taps away.</p>
     <a class="btn-navy" href="/book">Reserve Your Car Now →</a>
   </div>
+
+  <dialog class="xl-video-dialog" id="howVideoDialog" onclick="if(event.target===this)closeHowVideo()">
+    <button type="button" class="xl-video-close" aria-label="Close video" onclick="closeHowVideo()">✕</button>
+    <video class="xl-video-el" id="howVideoModal" controls playsinline preload="none" poster="assets/video/how-it-works-poster.webp"><source src="assets/video/how-it-works.mp4" type="video/mp4"></video>
+  </dialog>
 
   <!-- Footer -->
   <footer>
