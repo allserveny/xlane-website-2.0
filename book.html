@@ -115,6 +115,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
               <p class="pk-desc">Pick up your vehicle at our LIC office or enjoy the convenience of contactless pickup at a nearby location. Contactless pickup details are provided after reservation approval and payment.</p>
               <div class="pk-links">
                 <a class="pk-link" href="https://maps.app.goo.gl/tNubhu1n2Jjib51c6" target="_blank" rel="noopener">Get Directions</a>
+                <button type="button" class="pk-link pk-video-link" onclick="openHowVideo()"><span class="pk-play" aria-hidden="true">▶</span><span class="pk-vtext">Watch How It Works</span></button>
                 <button type="button" class="pk-link pk-toggle" aria-expanded="false" aria-controls="pickupHow" onclick="togglePickupHow(this)">How Pickup Works <svg class="pk-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
               </div>
             </div>
@@ -150,6 +151,11 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 
     </div>
   </div>
+  <dialog class="xl-video-dialog" id="howVideoDialog" onclick="if(event.target===this)closeHowVideo()">
+    <button type="button" class="xl-video-close" aria-label="Close video" onclick="closeHowVideo()">✕</button>
+    <video class="xl-video-el" id="howVideoModal" controls playsinline preload="none" poster="assets/video/how-it-works-poster.webp"><source src="assets/video/how-it-works.mp4" type="video/mp4"></video>
+  </dialog>
+
   <footer>
     <div class="footer-inner">
       <div class="footer-social-row">
