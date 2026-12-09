@@ -58,3 +58,14 @@
     var v = document.getElementById('howVideoModal'); if (v) v.pause();
     if (d.close) d.close(); else d.removeAttribute('open');
   }
+
+  // Fleet filter tabs (home page)
+  function filterFleet(btn) {
+    var f = btn.getAttribute('data-filter');
+    document.querySelectorAll('.fleet-tab').forEach(function(b){ b.classList.toggle('active', b === btn); });
+    document.querySelectorAll('.fleet-grid .fleet-card').forEach(function(card){
+      var badge = card.querySelector('.fleet-img-badge');
+      var type = badge ? badge.textContent.trim() : '';
+      card.style.display = (f === 'all' || type === f) ? '' : 'none';
+    });
+  }

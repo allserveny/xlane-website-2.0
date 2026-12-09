@@ -1247,3 +1247,45 @@
       #0A1628;
   }
 }
+
+/* ── Home: fleet tabs, roomier sections, CTA card (2026-12-08) ── */
+.fleet-tabs { display: inline-flex; gap: 6px; padding: 5px; margin-top: 28px; border-radius: 999px; background: var(--slate-bg); border: 1px solid var(--border); }
+.fleet-tab { border: none; background: transparent; padding: 9px 20px; border-radius: 999px; font-family: 'Sora', sans-serif; font-weight: 600; font-size: 0.88rem; color: var(--text-muted); cursor: pointer; }
+.fleet-tab.active { background: var(--navy); color: #fff; }
+.fleet-tabs + .fleet-grid { margin-top: 28px; }
+body:has(.hero-v2) .section { padding: 104px 5%; }
+body:has(.hero-v2) .section-sub { max-width: 560px; }
+.cta-card-wrap { padding: 24px 5% 96px; }
+.cta-banner.cta-card { max-width: 1100px; margin: 0 auto; border-radius: 28px; background: radial-gradient(120% 140% at 50% 0%, #163256 0%, #0A1628 70%); padding: 72px 6%; box-shadow: 0 30px 80px rgba(10,22,40,0.25); }
+.cta-banner.cta-card h2 { color: #fff; }
+.cta-banner.cta-card p { color: rgba(255,255,255,0.72); }
+@media (max-width: 900px) { body:has(.hero-v2) .section { padding: 72px 20px; } .cta-card-wrap { padding: 8px 16px 64px; } .cta-banner.cta-card { border-radius: 22px; padding: 52px 22px; } }
+
+/* ── Footer v2, all pages (2026-12-08) ── */
+footer.footer-v2 { padding: 80px 5% 36px; }
+.fv2-top { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 56px; padding-bottom: 56px; }
+.fv2-tag { color: #fff; font-family: 'Sora', sans-serif; font-weight: 600; font-size: 1rem; margin: 18px 0 16px; max-width: 280px; line-height: 1.45; }
+.fv2-contact { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 6px; }
+.fv2-contact li, .fv2-contact a { color: var(--steel); font-size: 0.85rem; }
+.fv2-contact a { text-decoration: underline; text-underline-offset: 2px; }
+.fv2-transit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fv2-transit span { color: var(--steel); font-size: 0.78rem; }
+.fv2-transit .mta-bullet { width: 20px; height: 20px; font-size: 0.66rem; }
+.fv2-col h4 { font-family: 'Sora', sans-serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; margin-bottom: 18px; }
+.fv2-col a { display: block; color: var(--steel); text-decoration: none; font-size: 0.9rem; margin-bottom: 12px; }
+.fv2-col a:hover, .fv2-legal a:hover { color: #fff; }
+.fv2-bottom { display: flex; align-items: center; gap: 24px; border-top: 1px solid rgba(140,157,181,0.14); padding-top: 26px; }
+.fv2-copy { color: var(--steel); font-size: 0.8rem; }
+.fv2-legal { display: flex; gap: 20px; flex: 1; }
+.fv2-legal a { color: var(--steel); font-size: 0.8rem; text-decoration: none; }
+.fv2-social { display: flex; gap: 10px; }
+.fv2-social .social-icon { width: 36px; height: 36px; border-radius: 10px; }
+@media (max-width: 900px) {
+  footer.footer-v2 { padding: 56px 20px 28px; }
+  .fv2-top { grid-template-columns: 1fr 1fr; gap: 36px 24px; padding-bottom: 40px; }
+  .fv2-brand { grid-column: 1 / -1; }
+  .fv2-bottom { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .fv2-legal { flex-wrap: wrap; gap: 14px; }
+}
+
+@media (min-width: 901px) { .footer-v2 .fv2-bottom { padding-right: 76px; } }
