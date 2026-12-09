@@ -1241,9 +1241,9 @@
 @media (max-width: 900px) {
   .hero {
     background:
-      linear-gradient(90deg, rgba(10,22,40,0.88) 0%, rgba(10,22,40,0.70) 55%, rgba(10,22,40,0.35) 100%) top / 100% 620px no-repeat,
-      linear-gradient(180deg, rgba(10,22,40,0) 0%, rgba(10,22,40,0) 55%, #0A1628 620px) top / 100% 620px no-repeat,
-      url(../assets/images/hero-lic-corolla-cross.jpg) 84% 0 / auto 620px no-repeat,
+      linear-gradient(90deg, rgba(10,22,40,0.88) 0%, rgba(10,22,40,0.70) 55%, rgba(10,22,40,0.30) 100%) top / 100% 360px no-repeat,
+      linear-gradient(180deg, rgba(10,22,40,0) 0%, rgba(10,22,40,0) 60%, #0A1628 360px) top / 100% 360px no-repeat,
+      url(../assets/images/hero-lic-corolla-cross.jpg) 100% 0 / auto 360px no-repeat,
       #0A1628;
   }
 }
