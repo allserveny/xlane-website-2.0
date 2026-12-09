@@ -31,12 +31,36 @@
   }
 
   // Meta Pixel: treat clicks on any "Book Now / Reserve a Car" link as a Lead
+  function xlLeadSent() { try { return sessionStorage.getItem('xl_lead') === '1'; } catch (e) { return false; } }
+  function xlMarkLead() { try { sessionStorage.setItem('xl_lead', '1'); } catch (e) {} }
   document.addEventListener('click', function(e) {
     var link = e.target.closest('a[href="/book"], a[href="book.html"]');
     if (link && typeof fbq !== 'undefined') {
       fbq('track', 'Lead', { value: 0, currency: 'USD' });
+      xlMarkLead();
     }
   });
+
+  // Meta Pixel + Google: when a visitor starts using an embedded booking form
+  // (home, Book Now, weekly page), count a Lead once per visit, unless a
+  // Book Now click already counted one. Added 2026-12-09 because ad visitors
+  // now book on the home page without clicking a /book link.
+  (function () {
+    if (!document.querySelector('.hq-rental-software-integration')) return;
+    var done = false, timer;
+    function check() {
+      if (done) return;
+      var el = document.activeElement;
+      if (!el || el.tagName !== 'IFRAME' || !el.closest('.hq-rental-software-integration')) return;
+      done = true; clearInterval(timer);
+      if (typeof gtag === 'function') gtag('event', 'booking_form_start');
+      if (xlLeadSent()) return;
+      xlMarkLead();
+      if (typeof fbq !== 'undefined') fbq('track', 'Lead', { value: 0, currency: 'USD', content_name: 'booking_form_start' });
+    }
+    window.addEventListener('blur', function () { setTimeout(check, 0); });
+    timer = setInterval(check, 700);
+  })();
 
   // Home page reviews carousel arrows
   function scrollReviews(dir) {
