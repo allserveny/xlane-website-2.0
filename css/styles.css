@@ -1289,3 +1289,6 @@ footer.footer-v2 { padding: 80px 5% 36px; }
 }
 
 @media (min-width: 901px) { .footer-v2 .fv2-bottom { padding-right: 76px; } }
+
+/* ── Home hero trust items: hidden on phones, kept on desktop (2026-12-08) ── */
+@media (max-width: 900px) { .hero-v2 .hero-trust.hero-trust-v2 { display: none; } }
