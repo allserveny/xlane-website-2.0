@@ -886,7 +886,7 @@
       top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw;
       background:
         linear-gradient(90deg, rgba(7,17,31,.95) 0%, rgba(7,17,31,.85) calc(50% - 120px), rgba(7,17,31,.35) calc(50% + 100px), rgba(7,17,31,0) calc(50% + 240px)),
-        url(../assets/images/hero-night-lic.jpg) right 72% / cover no-repeat;
+        url(../assets/images/hero-lic-corolla-cross.jpg) right 60% / cover no-repeat;
       -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
               mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
     }
@@ -1235,4 +1235,15 @@
   .ab-visit { grid-template-columns: 1fr; gap: 28px; }
   .ab-hero-stats > * { min-width: 0; flex: 1 1 30%; padding: 12px 14px; }
   .ab-hero-stats strong { font-size: 1.3rem; }
+}
+
+/* ── Mobile hero: faint background photo (2026-12-08) ── */
+@media (max-width: 900px) {
+  .hero {
+    background:
+      linear-gradient(90deg, rgba(10,22,40,0.88) 0%, rgba(10,22,40,0.70) 55%, rgba(10,22,40,0.35) 100%) top / 100% 620px no-repeat,
+      linear-gradient(180deg, rgba(10,22,40,0) 0%, rgba(10,22,40,0) 55%, #0A1628 620px) top / 100% 620px no-repeat,
+      url(../assets/images/hero-lic-corolla-cross.jpg) 84% 0 / auto 620px no-repeat,
+      #0A1628;
+  }
 }
