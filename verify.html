@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex, nofollow"/>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18299717105"></script>
 <script>
@@ -78,6 +79,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .ci-upload-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; }
   .ci-upload-filename { font-size: 0.78rem; color: #1a6644; font-weight: 600; margin-top: 6px; word-break: break-all; }
   .ci-upload-thumb { max-height: 90px; border-radius: 6px; margin-top: 10px; display: none; }
+  .ci-cam-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 22px; padding: 12px; border-radius: 10px; border: 1.5px solid var(--navy); color: var(--navy); font-weight: 600; font-size: 0.88rem; cursor: pointer; background: #fff; }
+  .ci-cam-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ci-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 600px) { .ci-card-grid { grid-template-columns: 1fr; } }
   .ci-submit-row { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); text-align: center; }
@@ -107,7 +110,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 <div class="page">
   <div class="ci-hero">
     <h1>Renter Verification</h1>
-    <p>Complete this quick verification before pickup. It's required for both contactless and in-person pickup and takes about 2 minutes. Have your driver's license and the card used for booking ready.</p>
+    <p>We text you this link right after your reservation is approved. Complete it before pickup: it's required for both contactless and in-person pickup and takes about 2 minutes. Have your driver's license and the card used for booking ready.</p>
   </div>
 
   <div class="ci-wrap">
@@ -127,32 +130,36 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         </div>
 
         <div class="ci-section-title">2. Identity Verification Selfie</div>
-        <p class="ci-hint">Take a clear selfie of yourself holding your driver's license so our team can verify your identity before pickup.</p>
+        <p class="ci-hint">Take a clear selfie of yourself holding your driver's license next to your face. Make sure your face is visible and the license text is sharp and readable (no glare or blur).</p>
         <label class="ci-upload" id="selfieUpload">
-          <input type="file" id="selfiePhoto" name="selfiePhoto" accept="image/*" capture="environment" required onchange="handleFile(this,'selfieUpload')">
+          <input type="file" id="selfiePhoto" name="selfiePhoto" accept="image/*" onchange="handleFile(this,'selfieUpload')">
           <div class="ci-upload-icon">🤳</div>
           <div class="ci-upload-label">Upload Selfie with License</div>
-          <div class="ci-upload-sub">Tap to take or choose a photo</div>
+          <div class="ci-upload-sub">Tap to choose a photo</div>
           <div class="ci-upload-filename"></div>
           <img class="ci-upload-thumb">
         </label>
+        <label class="ci-cam-btn">
+          <input type="file" id="selfieCam" accept="image/*" capture="user" onchange="useSelfieCam(this)">
+          📷 Take a selfie now (front camera)
+        </label>
 
         <div class="ci-section-title">3. Payment Card Photos</div>
-        <p class="ci-hint">Upload clear photos of the front and back of the debit or credit card used to make this reservation.</p>
+        <p class="ci-hint">Upload clear photos of the front and back of the debit or credit card used to make this reservation. <strong>Please cover the card number except the last 4 digits, and cover the 3-digit security code (CVV) on the back.</strong> Your name and the last 4 digits should stay visible.</p>
         <div class="ci-card-grid">
           <label class="ci-upload" id="cardFrontUpload">
-            <input type="file" id="cardFront" name="cardFront" accept="image/*" capture="environment" required onchange="handleFile(this,'cardFrontUpload')">
+            <input type="file" id="cardFront" name="cardFront" accept="image/*" required onchange="handleFile(this,'cardFrontUpload')">
             <div class="ci-upload-icon">💳</div>
             <div class="ci-upload-label">Card — Front</div>
-            <div class="ci-upload-sub">Tap to take or choose a photo</div>
+            <div class="ci-upload-sub">Cover all but the last 4 digits</div>
             <div class="ci-upload-filename"></div>
             <img class="ci-upload-thumb">
           </label>
           <label class="ci-upload" id="cardBackUpload">
-            <input type="file" id="cardBack" name="cardBack" accept="image/*" capture="environment" required onchange="handleFile(this,'cardBackUpload')">
+            <input type="file" id="cardBack" name="cardBack" accept="image/*" required onchange="handleFile(this,'cardBackUpload')">
             <div class="ci-upload-icon">💳</div>
             <div class="ci-upload-label">Card — Back</div>
-            <div class="ci-upload-sub">Tap to take or choose a photo</div>
+            <div class="ci-upload-sub">Cover the security code (CVV)</div>
             <div class="ci-upload-filename"></div>
             <img class="ci-upload-thumb">
           </label>
@@ -168,8 +175,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       <div class="success-screen" id="checkinSuccess">
         <div class="success-icon">✅</div>
         <h2>Verification Received!</h2>
-        <p>Thanks, your information has been received. Our team will review it and confirm everything is in order.<br><br><strong>Contactless pickup:</strong> we'll text you your vehicle's location and access instructions. When you get to the car, text us and we'll unlock it.<br><strong>In-person pickup:</strong> your vehicle will be ready at our office.<br><br>If you have any questions, contact XLane Rentals directly.</p>
-        <a class="btn-primary" href="/help-line">View Help Line</a>
+        <p>Thanks, your information has been received. Our team will review it and confirm everything is in order.<br><br><strong>Contactless pickup:</strong> we'll text you your vehicle's location and access instructions. When you get to the car, text us and we'll unlock it.<br><strong>In-person pickup:</strong> your vehicle will be ready at our office.<br><br>Questions? <a href="sms:+19297524123" class="hiw-link">Text</a> or <a href="tel:+19297524123" class="hiw-link">call</a> us at (929) 752-4123.</p>
+        <a class="btn-primary" href="/">Back to Home</a>
       </div>
 
     </div>
@@ -208,6 +215,19 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 
 <script src="js/script.js"></script>
 <script>
+  function useSelfieCam(camInput) {
+    var file = camInput.files && camInput.files[0];
+    if (!file) return;
+    var main = document.getElementById('selfiePhoto');
+    try { var dt = new DataTransfer(); dt.items.add(file); main.files = dt.files; } catch (e) {}
+    handleFile(camInput, 'selfieUpload');
+  }
+  function getSelfieFile() {
+    var a = document.getElementById('selfiePhoto').files[0];
+    var b = document.getElementById('selfieCam').files[0];
+    return b && (!a || a === b || a.name === b.name) ? b : (a || b);
+  }
+
   function handleFile(input, boxId) {
     const box = document.getElementById(boxId);
     const file = input.files && input.files[0];
@@ -290,12 +310,17 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       return;
     }
 
+    if (!getSelfieFile()) {
+      alert('Please add your selfie holding your driver\'s license.');
+      return;
+    }
+
     var submitBtn = document.querySelector('#checkinForm button[type="submit"]');
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting…';
 
     var fullName = document.getElementById('fullName').value;
-    var selfieFile = document.getElementById('selfiePhoto').files[0];
+    var selfieFile = getSelfieFile();
     var cardFrontFile = document.getElementById('cardFront').files[0];
     var cardBackFile = document.getElementById('cardBack').files[0];
 
