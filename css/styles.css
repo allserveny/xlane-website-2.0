@@ -1372,3 +1372,19 @@ footer.footer-v2 { padding: 80px 5% 36px; }
 @media (max-width: 900px) {
   .photo-hero::after { background: linear-gradient(180deg, rgba(10,22,40,0.6) 0%, rgba(10,22,40,0.8) 55%, rgba(10,22,40,0.97) 100%); }
 }
+
+/* ── Icon set, site-wide (2026-12-10) ── */
+.xi-inline { display: inline-block; flex-shrink: 0; }
+a .xi-inline, button .xi-inline, .hero-badge .xi-inline, .acc-badge .xi-inline, .co-refer-badge .xi-inline, p .xi-inline { color: currentColor; }
+.btn-primary .xi-inline, .btn-outline .xi-inline, .acc-btn-outline .xi-inline { width: 17px; height: 17px; vertical-align: -3px; margin-right: 8px; }
+.pk-opt-name .xi-inline { width: 15px; height: 15px; vertical-align: -2px; margin-right: 5px; }
+.mem-app-notice .xi-inline { color: #1F8F8F; }
+.contact-card-icon.xi-badge, .hl-icon.xi-badge { width: 48px; height: 48px; border-radius: 13px; background: linear-gradient(145deg, rgba(61,191,191,0.16), rgba(61,191,191,0.06)); }
+.contact-card-icon.xi-badge .xi, .hl-icon.xi-badge .xi { width: 24px; height: 24px; }
+.hero-trust-ico .xi { width: 17px; height: 17px; color: #3DBFBF; }
+.promo-ico .xi { width: 15px; height: 15px; vertical-align: -2px; color: #0A1628; }
+.ci-upload-icon .xi { width: 30px; height: 30px; color: #1F8F8F; }
+.success-icon .xi { width: 64px; height: 64px; color: #1E8E5A; stroke-width: 1.5; }
+.ci-notice-icon .xi { width: 20px; height: 20px; color: #B7791F; }
+.hero-trust-item .hero-trust-ico svg.xi { fill: none !important; stroke: #3DBFBF; width: 16px; height: 16px; }
+.hero-v2 .hero-trust-item .hero-trust-ico svg.xi { padding: 0; border: 0; border-radius: 0; width: 16px; height: 16px; }
