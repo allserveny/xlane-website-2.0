@@ -1388,3 +1388,9 @@ a .xi-inline, button .xi-inline, .hero-badge .xi-inline, .acc-badge .xi-inline, 
 .ci-notice-icon .xi { width: 20px; height: 20px; color: #B7791F; }
 .hero-trust-item .hero-trust-ico svg.xi { fill: none !important; stroke: #3DBFBF; width: 16px; height: 16px; }
 .hero-v2 .hero-trust-item .hero-trust-ico svg.xi { padding: 0; border: 0; border-radius: 0; width: 16px; height: 16px; }
+
+/* ── Navy spotlight gradient, matching the CTA cards (2026-12-10) ── */
+:root { --navy-spot: radial-gradient(65% 120% at 50% 0%, #1A3A66 0%, #12284A 38%, #0A1628 78%); }
+.book-hero:not(.photo-hero), body .ci-hero, body .mem-hero { background: var(--navy-spot); }
+.member-banner { background: radial-gradient(140% 220% at 50% 0%, #163256 0%, #0A1628 72%); }
+footer.footer-v2 { background: radial-gradient(70% 55% at 50% 0%, #11274A 0%, #0A1628 75%); }
