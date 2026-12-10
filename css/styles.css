@@ -1336,3 +1336,39 @@ footer.footer-v2 { padding: 80px 5% 36px; }
 @media (min-width: 901px) and (max-width: 1100px) { .lga-why { grid-template-columns: repeat(2, 1fr); } }
 .lga-faq-list { max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
 .faq-a-inner a, .value-card p a { color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ── Icon set: line icons in teal badges (2026-12-09) ── */
+.xi-badge { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 52px; height: 52px; border-radius: 14px; font-size: 0;
+  background: linear-gradient(145deg, rgba(61,191,191,0.16), rgba(61,191,191,0.06));
+  border: 1px solid rgba(61,191,191,0.35); color: #1F8F8F; }
+.xi-badge .xi { width: 26px; height: 26px; }
+.value-icon.xi-badge { margin-bottom: 16px; }
+.hiw-icon.xi-badge { margin-top: 0; }
+.xi-inline { width: 16px; height: 16px; color: #1F8F8F; vertical-align: -3px; margin-right: 6px; }
+
+/* ── Photo headers with navy gradient (2026-12-09) ── */
+.photo-hero { position: relative; overflow: hidden; text-align: left; background: #0A1628;
+  padding-top: 92px; padding-bottom: 100px;
+  padding-left: max(5%, calc((100% - 1200px) / 2)); padding-right: max(5%, calc((100% - 1200px) / 2)); }
+.photo-hero::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 64%;
+  background: var(--ph-img) var(--ph-pos, center) / cover no-repeat; }
+.photo-hero::after { content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, #0A1628 36%, rgba(10,22,40,0.86) 50%, rgba(10,22,40,0.45) 72%, rgba(10,22,40,0.2) 100%); }
+.photo-hero > * { position: relative; z-index: 1; max-width: 620px; margin-left: 0 !important; margin-right: 0 !important; }
+.photo-hero h1 { text-align: left; }
+.photo-hero p { color: rgba(255,255,255,0.8); }
+.photo-hero .lga-hero-actions { justify-content: flex-start; }
+.lga-hero.photo-hero { padding-bottom: 120px; }
+@media (max-width: 900px) {
+  .photo-hero { padding: 56px 20px 64px; }
+  .lga-hero.photo-hero { padding-bottom: 96px; }
+  .photo-hero::before { width: 100%; }
+  .photo-hero::after { background: linear-gradient(180deg, rgba(10,22,40,0.78) 0%, rgba(10,22,40,0.88) 60%, #0A1628 100%); }
+}
+.hiw-opt-top strong:has(.xi-inline) { display: inline-flex; align-items: flex-start; gap: 6px; }
+.hiw-opt-top strong .xi-inline { margin: 2px 0 0; flex-shrink: 0; }
+.photo-hero + .contact-grid, .photo-hero ~ .lp-booking-wrap { position: relative; z-index: 2; }
+@media (max-width: 900px) {
+  .photo-hero::after { background: linear-gradient(180deg, rgba(10,22,40,0.6) 0%, rgba(10,22,40,0.8) 55%, rgba(10,22,40,0.97) 100%); }
+}
