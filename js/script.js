@@ -95,3 +95,31 @@
       card.style.display = (f === 'all' || type === f) ? '' : 'none';
     });
   }
+
+  // Sticky Reserve bar on phones (shows after the hero, hides near forms and the bottom CTA)
+  (function () {
+    var p = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+    var allow = ['/', '/index', '/how-it-works', '/faq', '/about', '/contact', '/car-rental-near-lga', '/weekly-car-rental-long-island-city', '/car-rental-astoria-sunnyside-queens'];
+    if (allow.indexOf(p) === -1) return;
+    var form = document.querySelector('.hq-rental-software-integration');
+    var bar = document.createElement('div');
+    bar.className = 'reserve-bar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Reserve a car');
+    var lga = p === '/car-rental-near-lga';
+    bar.innerHTML = '<div class="reserve-bar-text"><strong>' + (lga ? 'Delivered near LGA · $120' : 'Ready when you are') + '</strong>' + (lga ? 'Or pick up in LIC, no fee' : 'Cars parked nearby in LIC') + '</div>' +
+      '<a class="btn-primary" href="/book">Reserve a Car →</a>';
+    document.body.appendChild(bar);
+    var link = bar.querySelector('a');
+    if (form) link.addEventListener('click', function (e) { e.preventDefault(); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    var hide = [].slice.call(document.querySelectorAll('.cta-card-wrap, .hq-rental-software-integration, footer'));
+    var visible = new Set();
+    function update() {
+      var pastHero = window.scrollY > Math.min(520, window.innerHeight * 0.7);
+      var on = pastHero && visible.size === 0;
+      bar.classList.toggle('show', on); document.body.classList.toggle('rb-on', on);
+    }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { e.isIntersecting ? visible.add(e.target) : visible.delete(e.target); }); update(); }, { threshold: 0.05 });
+      hide.forEach(function (el) { io.observe(el); });
+    }
+    window.addEventListener('scroll', update, { passive: true }); update();
+  })();
