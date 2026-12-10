@@ -1440,3 +1440,9 @@ nav { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0
   body.nav-hidden, html:has(body.nav-hidden) { background-color: #fff; }
 }
 @media (prefers-reduced-motion: reduce) { nav { transition: none; } }
+/* Hidden header must also stop being "the element at the top edge" for Safari's status-bar tint */
+@media (max-width: 900px) {
+  nav { transition: transform 0.25s ease, visibility 0s linear 0s; }
+  body.nav-hidden nav { visibility: hidden; transition: transform 0.25s ease, visibility 0s linear 0.25s; }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) { nav, body.nav-hidden nav { transition: none; } }
