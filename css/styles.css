@@ -1482,3 +1482,27 @@ nav { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0
   color: #3DBFBF; box-shadow: 0 6px 16px rgba(10,22,40,0.18);
 }
 .xi-badge .xi, .contact-card-icon.xi-badge .xi, .hl-icon.xi-badge .xi { width: 23px; height: 23px; }
+
+/* ── How It Works page: tighter Watch section (2026-12-10) ── */
+.xl-video-section { padding-top: 80px; padding-bottom: 80px; }
+.xl-video-section .xl-video-grid { grid-template-columns: minmax(0, 560px) 300px; justify-content: center; gap: 80px; }
+.xl-video-section .xl-video-copy .section-sub { margin-bottom: 22px; }
+.xv-list { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 14px; }
+.xv-list li { display: flex; align-items: center; gap: 14px; font-size: 0.95rem; color: var(--text-muted); line-height: 1.45; }
+.xv-list li strong { color: var(--navy); font-weight: 700; }
+.xv-list .xi-badge.xv-ico { width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0; }
+.xv-list .xi-badge.xv-ico .xi { width: 19px; height: 19px; }
+.xl-video-card { display: none; }
+@media (max-width: 900px) {
+  .xl-video-section { padding-top: 56px; padding-bottom: 56px; }
+  .xl-video-section .xl-video-grid { grid-template-columns: 1fr; gap: 0; }
+  .xl-video-section .xl-video { display: none; }
+  .xl-video-card { display: flex; align-items: center; gap: 16px; width: 100%; margin: 0 0 20px; padding: 10px; text-align: left; cursor: pointer;
+    background: radial-gradient(120% 160% at 50% 0%, #163256 0%, #0A1628 75%); border: 0; border-radius: 18px; box-shadow: 0 14px 34px rgba(10,22,40,0.22); font: inherit; }
+  .xvc-thumb { position: relative; flex-shrink: 0; width: 96px; height: 112px; border-radius: 12px; overflow: hidden; background: #07111F; }
+  .xvc-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; display: block; }
+  .xvc-play { position: absolute; inset: 0; margin: auto; width: 38px; height: 38px; border-radius: 50%; background: #3DBFBF; color: #0A1628; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; padding-left: 3px; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+  .xvc-text { display: flex; flex-direction: column; gap: 4px; color: rgba(255,255,255,0.75); font-size: 0.88rem; }
+  .xvc-text strong { color: #fff; font-family: 'Sora', sans-serif; font-size: 1.05rem; }
+  .xv-list { margin-bottom: 24px; }
+}

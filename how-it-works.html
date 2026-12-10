@@ -117,7 +117,17 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       <div class="xl-video-copy">
         <div class="section-eyebrow">Watch</div>
         <h2 class="section-title">See how it works in 1 minute</h2>
-        <p class="section-sub">From booking online to getting your car, here's the whole process on a phone: reserve, get confirmed by text, complete your Renter Verification, and receive your pickup instructions.</p>
+        <p class="section-sub">From booking online to getting your car, here's the whole process on a phone.</p>
+        <ul class="xv-list">
+          <li><span class="xi-badge xv-ico"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/> <path d="M12 18h.01"/></svg></span><span><strong>Reserve online</strong> in under 2 minutes</span></li>
+          <li><span class="xi-badge xv-ico"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></span><span><strong>Get confirmed</strong> by text</span></li>
+          <li><span class="xi-badge xv-ico"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 19a4 4 0 0 0-8 0"/> <path d="M16 10h2"/> <path d="M16 14h2"/> <circle cx="9" cy="12" r="3"/> <rect x="2" y="5" width="20" height="14" rx="2"/></svg></span><span><strong>Complete your Renter Verification</strong> from your phone</span></li>
+          <li><span class="xi-badge xv-ico"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/> <circle cx="12" cy="10" r="3"/></svg></span><span><strong>Receive your pickup instructions</strong> street, plate and steps</span></li>
+        </ul>
+        <button type="button" class="xl-video-card" onclick="openHowVideo()">
+          <span class="xvc-thumb"><img src="assets/video/how-it-works-poster.webp" alt="" width="720" height="1280" loading="lazy" decoding="async"><span class="xvc-play" aria-hidden="true">▶</span></span>
+          <span class="xvc-text"><strong>Watch how it works</strong><span>1 minute, start to finish</span></span>
+        </button>
         <a class="btn-navy" href="/book">Reserve a Vehicle →</a>
       </div>
       <div class="xl-video">
@@ -315,6 +325,11 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     <p>Booking takes under 2 minutes.</p>
     <a class="btn-primary" href="/book">Reserve a Vehicle →</a>
   </div></div>
+
+  <dialog class="xl-video-dialog" id="howVideoDialog" onclick="if(event.target===this)closeHowVideo()">
+    <button type="button" class="xl-video-close" aria-label="Close video" onclick="closeHowVideo()">✕</button>
+    <video class="xl-video-el" id="howVideoModal" controls playsinline preload="none" poster="assets/video/how-it-works-poster.webp"><source src="assets/video/how-it-works.mp4" type="video/mp4"></video>
+  </dialog>
 
   <footer class="footer-v2">
     <div class="footer-inner">
