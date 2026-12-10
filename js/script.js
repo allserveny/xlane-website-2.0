@@ -123,3 +123,20 @@
     }
     window.addEventListener('scroll', update, { passive: true }); update();
   })();
+
+  // Phones: hide the header while scrolling down, show it again on any scroll up
+  (function () {
+    var mq = window.matchMedia('(max-width: 900px)');
+    var lastY = window.scrollY, ticking = false;
+    function menuOpen() { var n = document.getElementById('navLinks'); return n && n.classList.contains('open'); }
+    function onScroll() {
+      var y = window.scrollY, dy = y - lastY;
+      if (!mq.matches || y < 90 || menuOpen()) { document.body.classList.remove('nav-hidden'); }
+      else if (dy > 6) { document.body.classList.add('nav-hidden'); }
+      else if (dy < -6) { document.body.classList.remove('nav-hidden'); }
+      if (Math.abs(dy) > 6 || y < 90) lastY = y;
+      ticking = false;
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    mq.addEventListener && mq.addEventListener('change', function () { document.body.classList.remove('nav-hidden'); });
+  })();

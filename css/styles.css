@@ -1431,3 +1431,12 @@ body { background-color: #0A1628; }
 .page { background-color: #fff; }
 nav { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0B1F3A; }
 @media (max-width: 900px) { .reserve-bar { background-color: #0A1628; } }
+
+/* ── Phones: header slides away on scroll down, returns on scroll up (2026-12-10) ── */
+@media (max-width: 900px) {
+  nav { transition: transform 0.25s ease; will-change: transform; }
+  body.nav-hidden nav { transform: translateY(-100%); }
+  /* while the header is hidden, let Safari fade the status bar to the page's white, not navy */
+  body.nav-hidden, html:has(body.nav-hidden) { background-color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { nav { transition: none; } }
