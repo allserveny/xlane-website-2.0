@@ -108,12 +108,6 @@
     min-height: calc(100vh - 68px); display: flex; align-items: center;
     position: relative; overflow: hidden;
   }
-  .hero-bg-grid {
-    position: absolute; inset: 0;
-    background-image: linear-gradient(rgba(140,157,181,0.06) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(140,157,181,0.06) 1px, transparent 1px);
-    background-size: 48px 48px;
-  }
   .hero-glow {
     position: absolute; width: 600px; height: 600px;
     background: radial-gradient(circle, rgba(61,191,191,0.13) 0%, transparent 70%);
