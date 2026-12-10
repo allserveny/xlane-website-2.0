@@ -1425,3 +1425,9 @@ nav { background: #0B1F3A; height: calc(68px + env(safe-area-inset-top)); paddin
 .page { padding-top: calc(68px + env(safe-area-inset-top)); }
 @media (max-width: 900px) { .nav-links { top: calc(68px + env(safe-area-inset-top)); } }
 .acc-section { scroll-margin-top: calc(68px + env(safe-area-inset-top)); }
+/* Safari 26 tints the status bar / bottom toolbar from the page itself:
+   navy body behind a white content wrapper, solid header without blur, solid color under the Reserve bar gradient. */
+body { background-color: #0A1628; }
+.page { background-color: #fff; }
+nav { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0B1F3A; }
+@media (max-width: 900px) { .reserve-bar { background-color: #0A1628; } }
