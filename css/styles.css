@@ -1388,3 +1388,17 @@ a .xi-inline, button .xi-inline, .hero-badge .xi-inline, .acc-badge .xi-inline, 
 .book-hero:not(.photo-hero), body .ci-hero, body .mem-hero { background: var(--navy-spot); }
 .member-banner { background: radial-gradient(140% 220% at 50% 0%, #163256 0%, #0A1628 72%); }
 footer.footer-v2 { background: radial-gradient(70% 55% at 50% 0%, #11274A 0%, #0A1628 75%); }
+
+/* ── iPhone/accessibility polish (2026-12-10) ── */
+button.hamburger { background: none; border: 0; margin: 0; padding: 10px; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; color: inherit; -webkit-tap-highlight-color: transparent; }
+button.hamburger:focus-visible { outline: 2px solid #3DBFBF; outline-offset: 2px; border-radius: 8px; }
+/* Safe areas: notch (landscape) and home indicator */
+nav { padding-left: max(5%, env(safe-area-inset-left)); padding-right: max(5%, env(safe-area-inset-right)); }
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.whatsapp-float { bottom: calc(22px + env(safe-area-inset-bottom)); right: calc(22px + env(safe-area-inset-right)); }
+@media (max-width: 900px) { .whatsapp-float { bottom: calc(16px + env(safe-area-inset-bottom)); right: calc(16px + env(safe-area-inset-right)); } }
+footer.footer-v2 { padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
+@media (max-width: 900px) { .form-group input, .form-group select, .form-group textarea { font-size: 16px; } }
+/* Readable teal for small text on light backgrounds (WCAG AA 4.5:1) */
+.section-eyebrow, .contact-card a, .hiw-needs-note, .ab-tl-year, .co-upload-plus { color: #177A7A; }
+.ab-hero .section-eyebrow, .photo-hero .section-eyebrow, .cta-card .section-eyebrow, .mem-hero .section-eyebrow { color: #3DBFBF; }

@@ -12,7 +12,7 @@
   gtag('config', 'G-E6QMQE9C86');
 </script>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>Confirm Membership — XLane Rentals</title>
 <meta name="description" content="Confirm your XLane Rentals membership enrollment and authorize recurring billing."/>
@@ -61,6 +61,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .ma-sig-hint { font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; }
   .ma-required { color: #c7442a; }
 </style>
+<meta name="theme-color" content="#0A1628"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 </head>
 <body>
 <nav>
@@ -76,9 +78,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     <a href="/members">Members</a>
     <a href="/book" class="nav-cta">Reserve a Car →</a>
   </div>
-  <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+  <button type="button" class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
     <span></span><span></span><span></span>
-  </div>
+  </button>
 </nav>
 
 <div class="page">
@@ -99,7 +101,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           <li>Cancel anytime by phone, text, or email; cancellation takes effect at the end of the current billing period</li>
           <li>Membership fees are non-refundable once charged</li>
         </ul>
-        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:12px;">Full details: <a href="/terms#membership" target="_blank" style="color:var(--amber-light,var(--amber)); font-weight:600;">Membership Terms &amp; Conditions</a></p>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:12px;">Full details: <a href="/terms#membership" target="_blank" style="color:#177A7A; font-weight:600;">Membership Terms &amp; Conditions</a></p>
       </div>
 
       <form id="agreementForm">
@@ -127,7 +129,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         <div class="form-group" style="margin-top:18px; flex-direction:row; align-items:flex-start; gap:10px;">
           <input type="checkbox" id="agreeConfirm" name="agreeConfirm" required style="width:18px; height:18px; margin-top:2px; flex-shrink:0;">
           <label for="agreeConfirm" style="text-transform:none; font-weight:400; font-size:0.83rem; color:var(--text-body); letter-spacing:normal;">
-            I have read and agree to the <a href="/terms#membership" target="_blank" style="color:var(--amber-light,var(--amber)); font-weight:600;">Membership Terms</a> and authorize XLane Rentals to charge my payment method $200.00 automatically every month until I cancel. <span class="ma-required">*</span>
+            I have read and agree to the <a href="/terms#membership" target="_blank" style="color:#177A7A; font-weight:600;">Membership Terms</a> and authorize XLane Rentals to charge my payment method $200.00 automatically every month until I cancel. <span class="ma-required">*</span>
           </label>
         </div>
 

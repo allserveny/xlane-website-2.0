@@ -12,7 +12,7 @@
   gtag('config', 'G-E6QMQE9C86');
 </script>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Return Check-Out — XLane Rentals</title>
 <meta name="robots" content="noindex, nofollow"/>
 <meta name="description" content="Return check-out for XLane Rentals: upload four photos of your vehicle at drop-off to record its condition."/>
@@ -150,6 +150,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .co-refer-fine { font-size: 0.76rem !important; color: var(--text-muted) !important; margin: 14px auto 0 !important; }
   .co-skip { display: inline-block; margin-top: 14px; font-size: 0.82rem; color: var(--text-muted); text-decoration: underline; }
 </style>
+<meta name="theme-color" content="#0A1628"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 </head>
 <body>
 <nav>
@@ -165,9 +167,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     <a href="/members">Members</a>
     <a href="/book" class="nav-cta">Reserve a Car →</a>
   </div>
-  <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+  <button type="button" class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
     <span></span><span></span><span></span>
-  </div>
+  </button>
 </nav>
 
 <div class="page">
@@ -184,7 +186,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         <div class="ci-section-title">1. Renter Information</div>
         <div class="form-group form-full" style="margin-bottom: 22px;">
           <label for="fullName">Full Name <span class="ci-required">*</span></label>
-          <input type="text" id="fullName" name="fullName" placeholder="Name on the reservation" required>
+          <input type="text" id="fullName" name="fullName" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="Name on the reservation" required>
         </div>
 
         <div class="ci-section-title">2. Vehicle Photos</div>

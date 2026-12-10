@@ -12,7 +12,9 @@
 
   // Hamburger
   function toggleMenu() {
-    document.getElementById('navLinks').classList.toggle('open');
+    var open = document.getElementById('navLinks').classList.toggle('open');
+    var btn = document.getElementById('hamburger');
+    if (btn) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); }
   }
 
   // FAQ
