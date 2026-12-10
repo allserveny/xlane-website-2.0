@@ -1418,3 +1418,10 @@ footer.footer-v2 { padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
   body.rb-on .whatsapp-float { bottom: calc(86px + env(safe-area-inset-bottom)); transition: bottom 0.28s ease; }
 }
 @media (prefers-reduced-motion: reduce) { .reserve-bar { transition: none; } }
+
+/* ── iPhone status bar: let the navy header extend behind it (2026-12-10) ── */
+html { background-color: #0A1628; }
+nav { background: #0B1F3A; height: calc(68px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+.page { padding-top: calc(68px + env(safe-area-inset-top)); }
+@media (max-width: 900px) { .nav-links { top: calc(68px + env(safe-area-inset-top)); } }
+.acc-section { scroll-margin-top: calc(68px + env(safe-area-inset-top)); }
