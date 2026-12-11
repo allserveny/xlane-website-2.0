@@ -43,6 +43,28 @@ function getGpsLocation() {
   return withTimeout(request, 15000, { status: 'timeout' });
 }
 
+// Browser ID: a random code saved in this browser the first time the renter
+// uses one of the forms, so the same phone can be recognized across
+// submissions. Private browsing, clearing site data, or (in Safari) a week
+// without visiting the site gives a new ID.
+function getBrowserId() {
+  var key = 'xlane_browser_id';
+  var id = '';
+  try { id = localStorage.getItem(key) || ''; } catch (e) {}
+  if (!id) {
+    var m = document.cookie.match(/(?:^|; )xlane_bid=([A-Za-z0-9-]+)/);
+    if (m) id = m[1];
+  }
+  if (!id) {
+    try { id = crypto.randomUUID(); } catch (e) {
+      id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    }
+  }
+  try { localStorage.setItem(key, id); } catch (e) {}
+  try { document.cookie = 'xlane_bid=' + id + '; max-age=31536000; path=/; SameSite=Lax; Secure'; } catch (e) {}
+  return id;
+}
+
 function getDeviceInfo() {
   var ua = navigator.userAgent || '';
   var os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' :
@@ -58,6 +80,7 @@ function getDeviceInfo() {
   var tz = '';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
   return {
+    browserId: getBrowserId(),
     summary: os + ' · ' + browser + (screenSize ? ' · ' + screenSize : ''),
     userAgent: ua,
     timeZone: tz,

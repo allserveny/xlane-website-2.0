@@ -25,7 +25,7 @@ var VERIFY_HEADERS = [
   'Timestamp', 'Full Name', 'Selfie (License)', 'Card Front', 'Card Back', 'Folder Link',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
   'Selfie Taken', 'Card Front Taken', 'Card Back Taken', 'Camera / Phone',
-  'Device', 'Time Zone', 'Language', 'Risk Flags'
+  'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID'
 ];
 // Approximate location of the LIC office (30-10 41st Ave), used only to
 // show a rough "mi from office" next to the renter's GPS location.
@@ -42,7 +42,7 @@ var CHECKIN_HEADERS = [
   'Timestamp', 'Full Name', 'Front', 'Back', 'Driver Side', 'Passenger Side',
   'Dashboard (Mileage & Fuel)', 'Damage Close-Ups', 'Folder Link',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
-  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags'
+  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID'
 ];
 
 var CHECKOUT_FOLDER_NAME = 'XLane Check-Out Photos';
@@ -51,7 +51,7 @@ var CHECKOUT_HEADERS = [
   'Timestamp', 'Full Name', 'Front', 'Back', 'Driver Side', 'Passenger Side', 'Folder Link',
   'Dashboard (Mileage & Fuel)',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
-  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags'
+  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID'
 ];
 // Check-in/check-out photos should be taken at the car, right before
 // submitting: older photos get a risk flag.
@@ -118,15 +118,15 @@ function handleVerification(data) {
     cardFrontUrl,
     cardBackUrl,
     submissionFolder.getUrl()
-  ].concat(verificationMetaCells(meta)));
+  ].concat(verificationMetaCells(meta, data.fullName)));
 
   return jsonResponse({ status: 'ok' });
 }
 
 // Builds the 12 metadata cells (GPS Location ... Risk Flags) for a
 // verification row.
-function verificationMetaCells(meta) {
-  var flags = [];
+function verificationMetaCells(meta, fullName) {
+  var flags = browserIdMatchFlags(meta, fullName);
   var device = meta.device || {};
   var photos = meta.photos || {};
   var gps = gpsCells(meta, flags);
@@ -155,7 +155,8 @@ function verificationMetaCells(meta) {
     safeCell(device.summary),
     safeCell(device.timeZone),
     safeCell(device.language),
-    safeCell(flags.length ? flags.join('; ') : (meta.gps ? 'None' : ''))
+    safeCell(flags.length ? flags.join('; ') : (meta.gps ? 'None' : '')),
+    safeCell((meta.device || {}).browserId)
   ];
 }
 
@@ -241,8 +242,8 @@ function photoDateText(p, label, maxAgeMinutes, flags) {
 
 // Builds the 9 metadata cells (GPS Location ... Risk Flags) for a
 // check-in or check-out row.
-function vehicleMetaCells(meta) {
-  var flags = [];
+function vehicleMetaCells(meta, fullName) {
+  var flags = browserIdMatchFlags(meta, fullName);
   var device = meta.device || {};
   var photos = meta.photos || {};
   var gps = gpsCells(meta, flags);
@@ -269,8 +270,58 @@ function vehicleMetaCells(meta) {
     safeCell(device.summary),
     safeCell(device.timeZone),
     safeCell(device.language),
-    safeCell(flags.length ? flags.join('; ') : (meta.gps ? 'None' : ''))
+    safeCell(flags.length ? flags.join('; ') : (meta.gps ? 'None' : '')),
+    safeCell((meta.device || {}).browserId)
   ];
+}
+
+// Repeat-device matching: looks through the last 90 days of all three tabs
+// for the same browser ID submitted under a different name.
+var MATCH_LOOKBACK_DAYS = 90;
+function browserIdMatchFlags(meta, fullName) {
+  var id = String(((meta || {}).device || {}).browserId || '').trim();
+  if (!id) return [];
+  var me = normalizeName(fullName);
+  var cutoff = Date.now() - MATCH_LOOKBACK_DAYS * 86400000;
+  var tabs = [[VERIFY_SHEET_NAME, 'Verification'], [CHECKIN_SHEET_NAME, 'Check-in'], [CHECKOUT_SHEET_NAME, 'Check-out']];
+  var matches = [], seen = {};
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    tabs.forEach(function(t) {
+      var sheet = ss.getSheetByName(t[0]);
+      if (!sheet || sheet.getLastRow() < 2) return;
+      var values = sheet.getDataRange().getValues();
+      var head = values[0];
+      var idCol = head.indexOf('Browser ID'), nameCol = head.indexOf('Full Name'), timeCol = head.indexOf('Timestamp');
+      if (idCol < 0 || nameCol < 0) return;
+      for (var r = 1; r < values.length; r++) {
+        if (String(values[r][idCol]).trim() !== id) continue;
+        var when = values[r][timeCol];
+        if (when instanceof Date && when.getTime() < cutoff) continue;
+        var name = String(values[r][nameCol] || '').trim();
+        if (!name || sameName(me, normalizeName(name))) continue;
+        var key = normalizeName(name);
+        if (seen[key]) continue;
+        seen[key] = true;
+        var date = when instanceof Date ? ', ' + Utilities.formatDate(when, 'America/New_York', 'MMM d') : '';
+        matches.push(name + ' (' + t[1] + date + ')');
+      }
+    });
+  } catch (err) { return []; }
+  if (!matches.length) return [];
+  return ['SAME BROWSER as ' + matches.slice(0, 3).join(', ') + (matches.length > 3 ? ' and ' + (matches.length - 3) + ' more' : '')];
+}
+
+function normalizeName(name) {
+  return String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// "Giovanni Naranjo" and "giovanni naranjo jr" or "Giovanni" count as the
+// same person; only clearly different names are flagged.
+function sameName(a, b) {
+  if (!a || !b) return true;
+  return a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0;
 }
 
 // Text values come from the renter's browser: never let them become formulas.
@@ -322,7 +373,7 @@ function handleVehicleCheckin(data) {
     dashboardUrl,
     damageUrls.length ? damageUrls.join('\n') : 'None',
     submissionFolder.getUrl()
-  ].concat(vehicleMetaCells(meta)));
+  ].concat(vehicleMetaCells(meta, data.fullName)));
 
   return jsonResponse({ status: 'ok' });
 }
@@ -352,7 +403,7 @@ function handleCheckout(data) {
     passengerUrl,
     submissionFolder.getUrl(),
     dashboardUrl
-  ].concat(vehicleMetaCells(meta)));
+  ].concat(vehicleMetaCells(meta, data.fullName)));
 
   return jsonResponse({ status: 'ok' });
 }
