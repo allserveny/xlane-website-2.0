@@ -1529,3 +1529,7 @@ nav { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0
 }
 @media (min-width: 901px) { .fleet-body .fleet-class { min-height: 2.7em; line-height: 1.35; margin-bottom: 4px; } }
 .fleet-body .fleet-class { margin-bottom: 0; } .fleet-body .fleet-features { margin-top: 14px; }
+/* Verify success screen: several short paragraphs + payment note (2026-12-10) */
+#checkinSuccess p { margin-bottom: 14px; max-width: 460px; }
+#checkinSuccess p:last-of-type { margin-bottom: 28px; }
+#checkinSuccess .vs-pay { background: #F0F7F7; border: 1px solid rgba(23,122,122,0.25); color: #0A1628; border-radius: 12px; padding: 12px 16px; font-size: 0.92rem; line-height: 1.55; }
