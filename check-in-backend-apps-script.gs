@@ -187,16 +187,20 @@ function verificationMetaCells(meta) {
       // No capture date (normal on iPhone): fall back to when the file was
       // created on the device, which for a camera shot is the capture time.
       var fileAge = Number(p.lastModifiedAgeMinutes);
-      var note = isPng ? 'PNG file' : (p.hasExif === false ? 'No photo metadata' : 'No capture date (phone hides it)');
+      var parts = [];
       if (p.lastModifiedAgeMinutes !== null && p.lastModifiedAgeMinutes !== undefined && isFinite(fileAge)) {
         var created = p.lastModified ? new Date(p.lastModified) : null;
-        var createdText = (created && !isNaN(created.getTime()))
-          ? 'file created ' + Utilities.formatDate(created, 'America/New_York', 'MMM d, yyyy h:mm:ss a') + ' · '
-          : 'file created ';
-        note += ' · ' + createdText + (fileAge >= 0 ? formatAge(fileAge) + ' before submit' : 'in the future');
-        if (fileAge > 72 * 60) flags.push(label + ': file created ' + formatAge(fileAge) + ' before submission');
+        if (created && !isNaN(created.getTime())) {
+          parts.push(Utilities.formatDate(created, 'America/New_York', 'MMM d, yyyy h:mm:ss a'));
+        }
+        parts.push(fileAge >= 0 ? formatAge(fileAge) + ' before submit' : 'future date');
+        if (fileAge > 72 * 60) flags.push(label + ': photo dated ' + formatAge(fileAge) + ' before submission');
+      } else {
+        parts.push('No date available');
       }
-      takenCells.push(note);
+      if (isPng) parts.push('PNG file');
+      else if (p.hasExif === false) parts.push('no photo metadata');
+      takenCells.push(parts.join(' · '));
     }
   });
   if (cameras.length > 1) flags.push('Photos from different devices');
