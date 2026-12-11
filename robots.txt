@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /link-maker
 
 Sitemap: https://www.xlanerentals.com/sitemap.xml

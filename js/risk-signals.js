@@ -61,7 +61,10 @@ function getBrowserId() {
     }
   }
   try { localStorage.setItem(key, id); } catch (e) {}
-  try { document.cookie = 'xlane_bid=' + id + '; max-age=31536000; path=/; SameSite=Lax; Secure'; } catch (e) {}
+  // Shared by xlanerentals.com and www.xlanerentals.com, so both addresses
+  // give the same ID.
+  var domain = /(^|\.)xlanerentals\.com$/.test(location.hostname) ? '; domain=.xlanerentals.com' : '';
+  try { document.cookie = 'xlane_bid=' + id + '; max-age=31536000; path=/' + domain + '; SameSite=Lax; Secure'; } catch (e) {}
   return id;
 }
 

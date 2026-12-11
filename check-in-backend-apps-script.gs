@@ -42,7 +42,8 @@ var CHECKIN_HEADERS = [
   'Timestamp', 'Full Name', 'Front', 'Back', 'Driver Side', 'Passenger Side',
   'Dashboard (Mileage & Fuel)', 'Damage Close-Ups', 'Folder Link',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
-  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID'
+  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID',
+  'Car', 'Unlock Requested'
 ];
 
 var CHECKOUT_FOLDER_NAME = 'XLane Check-Out Photos';
@@ -75,6 +76,119 @@ function migrateOldNames() {
   }
 }
 
+// ── Link Maker (/link-maker), team only ──
+// "Team" tab: Name | PIN. Each team member signs in with their own PIN
+// (6+ digits). PINs live only in this private sheet, never on the website.
+// "Fleet" tab: Car (e.g. White Toyota Corolla) | Plate | Active (leave
+// blank or "Yes"; type "No" to hide a car that's sold or in the shop).
+var TEAM_SHEET_NAME = 'Team';
+var TEAM_HEADERS = ['Name', 'PIN'];
+var TEAM_MEMBERS = ['Giovanni Naranjo', 'Karina Zhuang'];
+var FLEET_SHEET_NAME = 'Fleet';
+var FLEET_HEADERS = ['Car', 'Plate', 'Active'];
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.action !== 'fleet' && p.action !== 'resolve') return jsonResponse({ status: 'ok' });
+  var auth = checkTeamPin(p.pin);
+  if (auth.status !== 'ok') return jsonResponse(auth);
+  if (p.action === 'resolve') return jsonResponse(resolveMapsLink(p.url));
+
+  var sheet = getOrCreateSheet(FLEET_SHEET_NAME, FLEET_HEADERS);
+  var values = sheet.getDataRange().getValues();
+  var fleet = [];
+  for (var r = 1; r < values.length; r++) {
+    var car = String(values[r][0] || '').trim(), plate = String(values[r][1] || '').replace(/\s+/g, '').toUpperCase();
+    var active = String(values[r][2] || '').trim().toLowerCase();
+    if (!car || !plate || active === 'no') continue;
+    fleet.push({ car: car, plate: plate });
+  }
+  fleet.sort(function(a, b) { return a.car.localeCompare(b.car) || a.plate.localeCompare(b.plate); });
+  return jsonResponse({ status: 'ok', member: auth.member, fleet: fleet });
+}
+
+// After 10 wrong PINs in 10 minutes, all sign-ins pause for 10 minutes.
+function checkTeamPin(pin) {
+  var cache = CacheService.getScriptCache();
+  var fails = Number(cache.get('team_pin_fails') || 0);
+  if (fails >= 10) return { status: 'locked', message: 'Too many wrong PINs. Try again in 10 minutes.' };
+  pin = String(pin || '').trim();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(TEAM_SHEET_NAME);
+  if (!sheet) {
+    sheet = getOrCreateSheet(TEAM_SHEET_NAME, TEAM_HEADERS);
+    TEAM_MEMBERS.forEach(function(n) { sheet.appendRow([n, '']); });
+    sheet.getRange('B:B').setNumberFormat('@');
+  }
+  var values = sheet.getDataRange().getValues();
+  if (/^\d{6,}$/.test(pin)) {
+    for (var r = 1; r < values.length; r++) {
+      var name = String(values[r][0] || '').trim(), code = String(values[r][1] || '').trim();
+      if (name && /^\d{6,}$/.test(code) && code === pin) {
+        cache.remove('team_pin_fails');
+        return { status: 'ok', member: name };
+      }
+    }
+  }
+  cache.put('team_pin_fails', String(fails + 1), 600);
+  return { status: 'denied', message: 'Wrong PIN.' };
+}
+
+// Reads the pin's coordinates from a Google Maps link (short
+// maps.app.goo.gl links included) and looks up the nearest address.
+function resolveMapsLink(url) {
+  url = String(url || '').trim();
+  if (!isGoogleMapsUrl(url)) return { status: 'invalid', message: 'That is not a Google Maps link.' };
+  var current = url, coords = null;
+  for (var i = 0; i < 6 && current && !coords; i++) {
+    coords = coordsFromText(current);
+    if (coords) break;
+    var res;
+    try { res = UrlFetchApp.fetch(current, { followRedirects: false, muteHttpExceptions: true }); }
+    catch (err) { break; }
+    var headers = res.getHeaders();
+    var next = headers.Location || headers.location || '';
+    if (!next) {
+      var body = res.getContentText().slice(0, 300000);
+      coords = coordsFromText(body, true);
+      break;
+    }
+    current = next;
+  }
+  if (!coords) return { status: 'unresolved', message: "Couldn't read the pin's location from that link." };
+  var address = '';
+  try {
+    var g = Maps.newGeocoder().reverseGeocode(coords.lat, coords.lng);
+    if (g && g.results && g.results.length) {
+      address = String(g.results[0].formatted_address || '').replace(/,\s*USA$/, '').replace(/\s+\d{5}(-\d{4})?$/, '');
+    }
+  } catch (geoErr) {}
+  return { status: 'ok', lat: coords.lat, lng: coords.lng, address: address };
+}
+
+function isGoogleMapsUrl(url) {
+  return /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com\/maps|maps\.google\.com\/)/i.test(url);
+}
+
+function coordsFromText(text, bodyOnly) {
+  var t = String(text || '');
+  try { t = decodeURIComponent(t); } catch (e) {}
+  var patterns = bodyOnly
+    ? [/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/]
+    : [/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+       /[?&](?:q|query|ll|destination|center)=(-?\d{1,2}\.\d+)\s*,\s*\+?(-?\d{1,3}\.\d+)/,
+       /\/maps\/(?:search|place|dir)\/(?:[^\/]*\/)?(-?\d{1,2}\.\d+)\s*,\s*\+?(-?\d{1,3}\.\d+)/,
+       /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/];
+  for (var i = 0; i < patterns.length; i++) {
+    var m = t.match(patterns[i]);
+    if (m) {
+      var lat = Number(m[1]), lng = Number(m[2]);
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat: lat, lng: lng };
+    }
+  }
+  return null;
+}
+
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
@@ -90,6 +204,9 @@ function doPost(e) {
     }
     if (data.formType === 'lockRequest') {
       return handleLockRequest(data);
+    }
+    if (data.formType === 'unlockRequest') {
+      return handleUnlockRequest(data);
     }
     if (data.formType === 'pickup') {
       return handleVehicleCheckin(data);
@@ -379,7 +496,10 @@ function handleVehicleCheckin(data) {
     dashboardUrl,
     damageUrls.length ? damageUrls.join('\n') : 'None',
     submissionFolder.getUrl()
-  ].concat(vehicleMetaCells(meta, data.fullName)));
+  ].concat(vehicleMetaCells(meta, data.fullName)).concat([
+    safeCell(data.car),
+    data.unlockRequestedAt && !isNaN(new Date(data.unlockRequestedAt)) ? new Date(data.unlockRequestedAt) : ''
+  ]));
 
   return jsonResponse({ status: 'ok' });
 }
@@ -461,6 +581,75 @@ function handleLockRequest(data) {
     MailApp.sendEmail({
       to: ADMIN_EMAIL,
       subject: 'Lock request: ' + (name || 'renter') + ' · ' + whenText,
+      htmlBody: lines.join('<br>')
+    });
+  } catch (mailErr) {
+    return jsonResponse({ status: 'error', message: 'Email failed: ' + mailErr.message });
+  }
+  return jsonResponse({ status: 'ok' });
+}
+
+// Pickup: the renter took the 4 outside photos and tapped "Unlock my car".
+// Emails the team the car, the renter's location (and distance from the
+// car's pin, if the link had one), whether a verification is on file under
+// that name, and any same-browser match.
+function handleUnlockRequest(data) {
+  var now = new Date();
+  var name = String(data.fullName || '').trim();
+  var esc = function(t) { return String(t || '').replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var whenText = Utilities.formatDate(now, 'America/New_York', 'EEE MMM d, h:mm a');
+  var car = [data.car, data.plate].filter(function(x) { return x; }).join(' · ');
+
+  var gps = data.gps || {};
+  var lat = Number(gps.lat), lng = Number(gps.lng);
+  var hasGps = gps.status === 'ok' && isFinite(lat) && isFinite(lng);
+  var locLine = 'Phone location: not shared';
+  if (hasGps) {
+    locLine = 'Phone location: <a href="https://www.google.com/maps?q=' + lat.toFixed(6) + ',' + lng.toFixed(6) + '">open map</a>';
+    var pin = String(data.pin || '').split(',');
+    var pLat = Number(pin[0]), pLng = Number(pin[1]);
+    if (pin.length === 2 && isFinite(pLat) && isFinite(pLng)) {
+      var miles = distanceMiles(lat, lng, pLat, pLng);
+      locLine += ' · <b>' + (miles < 0.1 ? Math.round(miles * 5280) + ' ft' : miles.toFixed(1) + ' mi') + ' from the car</b>' +
+        (miles > 0.25 ? ' ⚠ not at the car' : '');
+    }
+  }
+
+  // Latest verification under the same name (last 30 days).
+  var verifyLine = '⚠ No verification found under this name in the last 30 days';
+  try {
+    var vs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VERIFY_SHEET_NAME);
+    if (vs && vs.getLastRow() > 1) {
+      var values = vs.getDataRange().getValues(), head = values[0];
+      var nameCol = head.indexOf('Full Name'), timeCol = head.indexOf('Timestamp'), flagCol = head.indexOf('Risk Flags');
+      var me = normalizeName(name);
+      for (var r = values.length - 1; r >= 1; r--) {
+        var when = values[r][timeCol];
+        if (!(when instanceof Date) || now.getTime() - when.getTime() > 30 * 86400000) continue;
+        if (!sameName(me, normalizeName(values[r][nameCol]))) continue;
+        var vFlags = flagCol >= 0 ? String(values[r][flagCol] || '') : '';
+        verifyLine = 'Verification on file: ' + Utilities.formatDate(when, 'America/New_York', 'MMM d, h:mm a') +
+          (vFlags && vFlags !== 'None' ? ' · flags: ' + esc(vFlags) : '');
+        break;
+      }
+    }
+  } catch (vErr) { verifyLine = ''; }
+
+  var browserFlags = browserIdMatchFlags({ device: data.device || {} }, name);
+
+  var lines = [
+    '<b>' + esc(name || 'A renter') + '</b> is at the car, took the outside photos, and asked us to unlock it.',
+    car ? 'Car: <b>' + esc(car) + '</b>' : '',
+    data.loc ? 'Parked at: ' + esc(data.loc) : '',
+    'Requested: ' + esc(whenText),
+    locLine,
+    verifyLine,
+    browserFlags.length ? '⚠ ' + esc(browserFlags.join('; ')) : ''
+  ].filter(function(x) { return x; });
+  try {
+    MailApp.sendEmail({
+      to: ADMIN_EMAIL,
+      subject: 'Unlock request: ' + (name || 'renter') + (car ? ' · ' + car : '') + ' · ' + whenText,
       htmlBody: lines.join('<br>')
     });
   } catch (mailErr) {

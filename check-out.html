@@ -538,7 +538,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       var f = document.getElementById('fullName'); if (f && !f.value) f.value = CO.name;
       var first = CO.name.split(/\s+/)[0];
       var g = document.getElementById('coGreeting');
-      if (g) g.textContent = 'Hi ' + first + '! ' + (CO.time ? 'Your rental is due back at ' + CO.time + '. ' : '') + 'Park in the drop-off zone, take your return photos, then tell us to lock the car. It takes about 3 minutes.';
+      if (g) g.textContent = 'Hi ' + first + '! ' + (CO.time ? 'Your rental is due back ' + (/^\d/.test(CO.time) ? 'at ' : '') + CO.time + '. ' : '') + 'Park in the drop-off zone, take your return photos, then tell us to lock the car. It takes about 3 minutes.';
     }
   })();
 

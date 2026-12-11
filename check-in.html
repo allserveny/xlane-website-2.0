@@ -159,6 +159,38 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .co-share-fallback a, .co-share-fallback button { font-family: inherit; font-size: 0.84rem; font-weight: 600; color: var(--navy);
     background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; text-decoration: none; cursor: pointer; }
   .co-refer-fine { font-size: 0.76rem !important; color: var(--text-muted) !important; margin: 14px auto 0 !important; }
+  .co-zone-dir { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; min-height: 44px; border-radius: 12px; border: 1px solid rgba(23,122,122,0.35); background: #F0F7F7; color: #0A1628; font-weight: 700; font-size: 0.9rem; text-decoration: none; }
+  .co-zone-dir .xi { width: 18px; height: 18px; color: #177A7A; }
+  .co-checklist { display: grid; gap: 10px; }
+  .co-checklist label { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; font-size: 0.92rem; color: var(--text-body); cursor: pointer; line-height: 1.45; }
+  .co-checklist input { width: 20px; height: 20px; margin-top: 1px; accent-color: #177A7A; flex-shrink: 0; }
+  .co-checklist label:has(input:checked) { border-color: rgba(23,122,122,0.45); background: #F0F7F7; }
+  /* Guided pickup */
+  .ck-car { background: var(--navy-spot, #0A1628); color: #fff; border-radius: 16px; padding: 18px 18px 16px; margin-bottom: 28px; }
+  .ck-car-top { display: flex; align-items: center; gap: 14px; }
+  .ck-car-ico { width: 48px; height: 48px; border-radius: 13px; background: rgba(61,191,191,0.14); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ck-car-ico .xi { width: 26px; height: 26px; color: #3DBFBF; }
+  .ck-car-kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8FDCDC; }
+  .ck-car-name { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.15rem; line-height: 1.25; }
+  .ck-plate { display: inline-block; margin-top: 6px; font-family: 'Sora', sans-serif; font-weight: 800; letter-spacing: .1em; font-size: 0.85rem; background: #fff; color: #0A1628; border-radius: 6px; padding: 2px 9px; border: 2px solid #C9D3DE; }
+  .ck-car-loc { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 0.92rem; line-height: 1.45; color: #E6EDF5; }
+  .ck-car-loc .xi { width: 18px; height: 18px; color: #3DBFBF; flex-shrink: 0; margin-top: 1px; }
+  .ck-car .co-zone-dir { background: #3DBFBF; border: 0; color: #0A1628; }
+  .ck-car .co-zone-dir .xi { color: #0A1628; }
+  .ck-unlock { border: 1px solid var(--border); border-radius: 14px; padding: 18px; background: var(--slate-bg); text-align: center; }
+  .ck-unlock-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 420px; min-height: 54px; border: 0; border-radius: 14px; cursor: pointer;
+    background: var(--navy-spot, #0A1628); color: #fff; font-family: 'Sora', sans-serif; font-weight: 700; font-size: 1rem; box-shadow: 0 8px 22px rgba(10,22,40,0.22); }
+  .ck-unlock-btn .xi { width: 20px; height: 20px; color: #3DBFBF; }
+  .ck-unlock-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .ck-unlock-note { font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; line-height: 1.5; }
+  .ck-unlock-sent { text-align: left; background: #F0F7F7; border: 1px solid rgba(23,122,122,0.3); border-radius: 12px; padding: 14px; font-size: 0.9rem; color: #0A1628; line-height: 1.55; }
+  .ck-keys { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
+  .ck-keys .xi { width: 20px; height: 20px; color: #177A7A; flex-shrink: 0; margin-top: 1px; }
+  .ck-locked { margin-top: 28px; border: 1px dashed var(--border); border-radius: 14px; padding: 18px; text-align: center; color: var(--text-muted); font-size: 0.86rem; line-height: 1.5; }
+  .ck-locked .xi { width: 22px; height: 22px; display: block; margin: 0 auto 6px; color: #8796A8; }
+  #afterUnlock[hidden], .ck-car[hidden], .ck-car [hidden], .ck-verify-link[hidden] { display: none; }
+  .ck-unlock.sent { border: 0; padding: 0; background: none; }
+  .ck-unlock-sent a { color: #177A7A; font-weight: 700; }
   .co-skip { display: inline-block; margin-top: 14px; font-size: 0.82rem; color: var(--text-muted); text-decoration: underline; }
 </style>
 <meta name="theme-color" content="#0A1628"/>
@@ -190,11 +222,24 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 <div class="page">
   <div class="ci-hero">
     <h1>Check-In</h1>
-    <p>Before you drive off, take one photo from each side of the car and one of the dashboard showing the mileage and fuel level. Your photos are time-stamped and saved with your rental as a record of the vehicle's condition at pickup. It takes about a minute.</p>
+    <p id="ciGreeting">Find your car, take the outside photos, and we'll unlock it for you. It takes about 3 minutes.</p>
   </div>
 
   <div class="ci-wrap">
     <div class="ci-card">
+
+      <div class="ck-car" id="ckCar" hidden>
+        <div class="ck-car-top">
+          <div class="ck-car-ico"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg></div>
+          <div>
+            <div class="ck-car-kicker">Your car</div>
+            <div class="ck-car-name" id="ckCarName"></div>
+            <span class="ck-plate" id="ckPlate" hidden></span>
+          </div>
+        </div>
+        <div class="ck-car-loc" id="ckLoc" hidden><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span id="ckLocText"></span></div>
+        <a class="co-zone-dir" id="ckDir" href="#" target="_blank" rel="noopener" hidden><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Directions to your car</a>
+      </div>
 
       <div class="ck-verify-link">Need to verify your ID and card before pickup? <a href="/verify">Go to Renter Verification →</a></div>
 
@@ -205,14 +250,14 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 
       <form id="checkoutForm">
 
-        <div class="ci-section-title">1. Renter Information</div>
+        <div class="ci-section-title" data-step>Renter Information</div>
         <div class="form-group form-full" style="margin-bottom: 22px;">
           <label for="fullName">Full Name <span class="ci-required">*</span></label>
           <input type="text" id="fullName" name="fullName" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="Name on the reservation" required>
         </div>
 
-        <div class="ci-section-title">2. Vehicle Photos</div>
-        <p class="ci-hint">Step back so the whole side of the car fits in the frame, and make sure the photo is clear and well lit.</p>
+        <div class="ci-section-title" data-step>Outside Photos</div>
+        <p class="ci-hint">Take these <strong>before you get in</strong>. Step back so the whole side of the car fits in the frame, and make sure the photo is clear and well lit.</p>
         <div class="co-photo-grid">
           <label class="ci-upload" id="photoFrontUpload">
             <input type="file" id="photoFront" name="photoFront" accept="image/*" capture="environment" required onchange="handleFile(this,'photoFrontUpload')">
@@ -248,7 +293,16 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           </label>
         </div>
 
-        <div class="ci-section-title" style="margin-top:28px;">3. Dashboard Photo</div>
+        <div class="ci-section-title" style="margin-top:28px;" data-step>Unlock your car</div>
+        <div class="ck-unlock" id="ckUnlock">
+          <button type="button" class="ck-unlock-btn" id="unlockBtn" disabled><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span id="unlockLabel">Unlock my car</span></button>
+          <p class="ck-unlock-note" id="unlockNote">Add your name and the 4 outside photos first (0 of 4).</p>
+        </div>
+
+        <div class="ck-locked" id="lockedHint"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>The last steps open once you've asked us to unlock the car.</div>
+
+        <div id="afterUnlock" hidden>
+        <div class="ci-section-title" style="margin-top:28px;" data-step>Dashboard Photo</div>
         <p class="ci-hint">Turn the car on so the dashboard lights up, then take one clear photo where both the <strong>mileage</strong> and the <strong>fuel level</strong> are readable.</p>
         <label class="ci-upload co-dash" id="photoDashboardUpload">
           <input type="file" id="photoDashboard" name="photoDashboard" accept="image/*" capture="environment" required onchange="handleFile(this,'photoDashboardUpload')">
@@ -258,7 +312,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           <div class="ci-upload-filename"></div>
           <img class="ci-upload-thumb">
         </label>
-        <div class="ci-section-title" style="margin-top:28px;">4. Existing Damage <span class="ck-optional">(optional)</span></div>
+        <div class="ci-section-title" style="margin-top:28px;" data-step>Existing Damage <span class="ck-optional">(optional)</span></div>
         <p class="ci-hint">See a scratch, dent, or other damage? Add close-up photos so it's on record before you drive. You can add up to 6.</p>
         <label class="ci-upload ck-damage" id="damageUpload">
           <input type="file" id="damagePhotos" accept="image/*" multiple onchange="handleDamage(this)">
@@ -270,10 +324,19 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 
         <div class="co-progress" id="coProgress"><strong>0 of 5</strong> required photos added</div>
 
+        <div class="ci-section-title" style="margin-top:28px;" data-step>Before you drive</div>
+        <div class="co-checklist">
+          <label><input type="checkbox" required> <span id="ckReturnRule">I know my <strong>return time</strong>. We'll text you a drop-off link before then.</span></label>
+          <label><input type="checkbox" required> <span>I'll stay within <strong>150 miles</strong> of pickup</span></label>
+          <label><input type="checkbox" required> <span><strong>No smoking</strong> in the car, and I'll return it with the <strong>same fuel level</strong></span></label>
+          <label><input type="checkbox" required> <span><strong>Only I</strong> will drive this car</span></label>
+        </div>
+
         <p class="ci-hint" style="margin-top:22px;">To help prevent fraud, we collect your location and device information with these photos. Your browser may ask for permission to share your location.</p>
         <div class="ci-submit-row">
           <button type="submit" class="btn-primary">Submit Check-In Photos →</button>
           <div class="form-nav-left" style="margin-top:14px;">Your photos are stored privately and used only as a record of your rental.</div>
+        </div>
         </div>
 
       </form>
@@ -281,7 +344,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       <div id="checkoutSuccess">
         <div class="co-done-icon">✓</div>
         <h2>You're ready to drive!</h2>
-        <p>Your check-in photos are saved with your rental. When you return the car, you'll take the same photos at check-out.</p>
+        <p>Your check-in photos are saved with your rental. Before your return time, we'll text you a drop-off link with where to park.</p>
       </div>
 
     </div>
@@ -372,7 +435,88 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       var el = document.getElementById(id); return el.files && el.files.length;
     }).length;
     document.getElementById('coProgress').innerHTML = '<strong>' + n + ' of ' + PHOTO_IDS.length + '</strong> required photos added';
+    updateUnlock();
   }
+
+  // ── Personal link: /check-in?name=Jane%20Doe&car=White%20Toyota%20Corolla&plate=ABC1234&loc=12-01%2044th%20Ave&pin=40.749,-73.951&time=Dec%2014%2C%2010am ──
+  var CK = (function () {
+    var q = new URLSearchParams(location.search);
+    function g(k) { return (q.get(k) || '').trim().slice(0, 120); }
+    var pin = g('pin').replace(/\s/g, '');
+    if (!/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/.test(pin)) pin = '';
+    var map = (q.get('map') || '').trim().slice(0, 300);
+    if (!/^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com\/maps|maps\.google\.com\/)/i.test(map)) map = '';
+    return { name: g('name'), car: g('car'), plate: g('plate').toUpperCase(), loc: g('loc'), pin: pin, map: map, time: g('time') };
+  })();
+  (function () {
+    var first = CK.name ? CK.name.split(/\s+/)[0] : '';
+    if (CK.name) { var f = document.getElementById('fullName'); if (f && !f.value) f.value = CK.name; }
+    if (first || CK.car) {
+      document.getElementById('ciGreeting').textContent = (first ? 'Hi ' + first + '! ' : '') +
+        (CK.car ? 'Your ' + CK.car + ' is ready. ' : 'Your car is ready. ') +
+        "Find it, take the outside photos, and we'll unlock it for you.";
+    }
+    if (CK.car || CK.plate || CK.loc || CK.pin || CK.map) {
+      document.getElementById('ckCar').hidden = false;
+      var vl = document.querySelector('.ck-verify-link'); if (vl) vl.hidden = true;
+      document.getElementById('ckCarName').textContent = CK.car || 'Your XLane car';
+      if (CK.plate) { var pl = document.getElementById('ckPlate'); pl.textContent = CK.plate; pl.hidden = false; }
+      if (CK.loc) { document.getElementById('ckLocText').textContent = CK.loc; document.getElementById('ckLoc').hidden = false; }
+      var dest = CK.pin || (!CK.map && CK.loc ? CK.loc.replace(/^Near /, '') + ', NY' : '');
+      var dirHref = dest ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest) : CK.map;
+      if (dirHref) { var d = document.getElementById('ckDir'); d.href = dirHref; d.hidden = false; }
+    }
+    if (CK.time) {
+      var r = document.getElementById('ckReturnRule');
+      r.innerHTML = 'Your car is due back <strong></strong>. We\'ll text you a drop-off link before then.';
+      r.querySelector('strong').textContent = CK.time;
+    }
+    var n = 0;
+    document.querySelectorAll('.ci-section-title[data-step]').forEach(function (t) {
+      t.insertBefore(document.createTextNode((++n) + '. '), t.firstChild);
+    });
+  })();
+
+  // ── Unlock: available once the name and all 4 outside photos are in ──
+  var OUTSIDE_IDS = ['photoFront', 'photoBack', 'photoDriver', 'photoPassenger'];
+  var unlockRequestedAt = '';
+  function outsideCount() {
+    return OUTSIDE_IDS.filter(function (id) { var el = document.getElementById(id); return el.files && el.files.length; }).length;
+  }
+  function updateUnlock() {
+    if (unlockRequestedAt) return;
+    var n = outsideCount();
+    var hasName = !!document.getElementById('fullName').value.trim();
+    document.getElementById('unlockBtn').disabled = !(n === 4 && hasName);
+    document.getElementById('unlockNote').textContent = (n === 4 && hasName)
+      ? 'This alerts our team by email and opens a text to us. Tap send on the text.'
+      : (n < 4 ? 'Take the 4 outside photos first (' + n + ' of 4).' : 'Add your full name above first.');
+  }
+  document.getElementById('fullName').addEventListener('input', updateUnlock);
+  document.getElementById('unlockBtn').addEventListener('click', function () {
+    var name = document.getElementById('fullName').value.trim();
+    unlockRequestedAt = new Date().toISOString();
+    this.disabled = true;
+    var gps = (typeof getGpsLocation === 'function') ? withTimeout(getGpsLocation(), 6000, {}) : Promise.resolve({});
+    gps.then(function (g) {
+      var device = {};
+      try { device = getDeviceInfo(); } catch (e) {}
+      return fetch(SUBMIT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ formType: 'unlockRequest', fullName: name, car: CK.car, plate: CK.plate, loc: CK.loc, pin: CK.pin, gps: g || {}, device: device })
+      });
+    }).catch(function () {});
+    var carText = [CK.car, CK.plate].filter(Boolean).join(' ');
+    var body = "Hi XLane, it's " + name + ". I'm at " + (carText ? 'the ' + carText : 'the car') + " and took the outside check-in photos. Please unlock it.";
+    if (typeof gtag === 'function') gtag('event', 'checkin_unlock_request');
+    document.getElementById('ckUnlock').classList.add('sent');
+    document.getElementById('ckUnlock').innerHTML = '<div class="ck-unlock-sent"><strong>Unlock requested.</strong> Our team will unlock the car shortly. If your text didn\'t open, <a href="sms:+19145704885?&amp;body=' + encodeURIComponent(body) + '">text us here</a>.' +
+      '<div class="ck-keys"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><span>Once it\'s unlocked, the <strong>keys are inside the center armrest</strong>. Then finish the steps below.</span></div></div>';
+    document.getElementById('lockedHint').hidden = true;
+    document.getElementById('afterUnlock').hidden = false;
+    location.href = 'sms:+19145704885?&body=' + encodeURIComponent(body);
+  });
 
   // Same Web App as the Check-In page. The backend routes check-out
   // submissions (formType: 'checkout') to the "Check-Outs" sheet.
@@ -454,7 +598,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         photoDriver: results[2],
         photoPassenger: results[3],
         photoDashboard: results[4],
-        damagePhotos: results.slice(5)
+        damagePhotos: results.slice(5),
+        car: [CK.car, CK.plate].filter(Boolean).join(' · '),
+        unlockRequestedAt: unlockRequestedAt
       };
 
       return fetch(SUBMIT_URL, {
