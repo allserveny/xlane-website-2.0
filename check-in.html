@@ -293,10 +293,21 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           </label>
         </div>
 
+        <div class="ci-section-title" style="margin-top:28px;" data-step>Selfie at the Car</div>
+        <p class="ci-hint">Take a quick selfie with <strong>your face clearly visible and the car behind you</strong>. We compare it with your Renter Verification before unlocking.</p>
+        <label class="ci-upload" id="photoSelfieUpload">
+          <input type="file" id="photoSelfie" name="photoSelfie" accept="image/*" capture="user" required onchange="handleFile(this,'photoSelfieUpload')">
+          <div class="ci-upload-icon"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/> <path d="M17 3h2a2 2 0 0 1 2 2v2"/> <path d="M21 17v2a2 2 0 0 1-2 2h-2"/> <path d="M7 21H5a2 2 0 0 1-2-2v-2"/> <path d="M8 14s1.5 2 4 2 4-2 4-2"/> <path d="M9 9h.01"/> <path d="M15 9h.01"/></svg></div>
+          <div class="ci-upload-label">Take Selfie</div>
+          <div class="ci-upload-sub">Opens your front camera</div>
+          <div class="ci-upload-filename"></div>
+          <img class="ci-upload-thumb">
+        </label>
+
         <div class="ci-section-title" style="margin-top:28px;" data-step>Unlock your car</div>
         <div class="ck-unlock" id="ckUnlock">
           <button type="button" class="ck-unlock-btn" id="unlockBtn" disabled><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span id="unlockLabel">Unlock my car</span></button>
-          <p class="ck-unlock-note" id="unlockNote">Add your name and the 4 outside photos first (0 of 4).</p>
+          <p class="ck-unlock-note" id="unlockNote">Add your name, the 4 outside photos and your selfie first.</p>
         </div>
 
         <div class="ck-locked" id="lockedHint"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>The last steps open once you've asked us to unlock the car.</div>
@@ -477,45 +488,88 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     });
   })();
 
-  // ── Unlock: available once the name and all 4 outside photos are in ──
+  // ── Unlock: available once the name, the 4 outside photos and the selfie
+  // are in. Tapping it uploads the selfie and outside photos FIRST; only
+  // after they're saved does our team get the unlock alert (with the selfie
+  // next to the renter's verification selfie) and the text open. ──
   var OUTSIDE_IDS = ['photoFront', 'photoBack', 'photoDriver', 'photoPassenger'];
   var unlockRequestedAt = '';
+  var unlockSending = false;
+  var pickupUpload = null; // { folderId } once the selfie + outside photos are saved
   function outsideCount() {
     return OUTSIDE_IDS.filter(function (id) { var el = document.getElementById(id); return el.files && el.files.length; }).length;
   }
+  function hasSelfie() {
+    var el = document.getElementById('photoSelfie'); return !!(el.files && el.files.length);
+  }
   function updateUnlock() {
-    if (unlockRequestedAt) return;
+    if (unlockRequestedAt || unlockSending) return;
     var n = outsideCount();
     var hasName = !!document.getElementById('fullName').value.trim();
-    document.getElementById('unlockBtn').disabled = !(n === 4 && hasName);
-    document.getElementById('unlockNote').textContent = (n === 4 && hasName)
-      ? 'This alerts our team by email and opens a text to us. Tap send on the text.'
-      : (n < 4 ? 'Take the 4 outside photos first (' + n + ' of 4).' : 'Add your full name above first.');
+    var ready = n === 4 && hasName && hasSelfie();
+    document.getElementById('unlockBtn').disabled = !ready;
+    document.getElementById('unlockNote').textContent = ready
+      ? 'This sends your photos to our team and opens a text to us. Tap send on the text.'
+      : (!hasName ? 'Add your full name above first.'
+        : n < 4 ? 'Take the 4 outside photos first (' + n + ' of 4).'
+        : 'Take your selfie at the car first.');
   }
   document.getElementById('fullName').addEventListener('input', updateUnlock);
   document.getElementById('unlockBtn').addEventListener('click', function () {
+    if (unlockSending || unlockRequestedAt) return;
+    var btn = this;
     var name = document.getElementById('fullName').value.trim();
-    unlockRequestedAt = new Date().toISOString();
-    this.disabled = true;
-    var gps = (typeof getGpsLocation === 'function') ? withTimeout(getGpsLocation(), 6000, {}) : Promise.resolve({});
-    gps.then(function (g) {
-      var device = {};
-      try { device = getDeviceInfo(); } catch (e) {}
+    var selfie = document.getElementById('photoSelfie').files[0];
+    var outside = OUTSIDE_IDS.map(function (id) { return document.getElementById(id).files[0]; });
+    unlockSending = true;
+    btn.disabled = true;
+    var note = document.getElementById('unlockNote');
+    note.textContent = 'Sending your photos to our team… keep this page open.';
+
+    Promise.all([selfie].concat(outside).map(fileToBase64).concat([
+      collectRiskSignals({ selfie: selfie, front: outside[0], back: outside[1], driverSide: outside[2], passengerSide: outside[3] })
+    ])).then(function (r) {
+      var meta = r[5] || {};
       return fetch(SUBMIT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ formType: 'unlockRequest', fullName: name, car: CK.car, plate: CK.plate, loc: CK.loc, pin: CK.pin, gps: g || {}, device: device })
+        body: JSON.stringify({
+          formType: 'unlockRequest', fullName: name, car: CK.car, plate: CK.plate, loc: CK.loc, pin: CK.pin,
+          gps: meta.gps || {}, device: meta.device || {}, meta: meta,
+          photoSelfie: r[0], photoFront: r[1], photoBack: r[2], photoDriver: r[3], photoPassenger: r[4]
+        })
+      }).then(function (response) { return response.text(); }).then(function (text) {
+        var result;
+        try { result = JSON.parse(text); } catch (e) { throw new Error('Unexpected response from server.'); }
+        if (result.status !== 'ok') throw new Error(result.message || 'Server reported an error.');
+        return result;
       });
-    }).catch(function () {});
-    var carText = [CK.car, CK.plate].filter(Boolean).join(' ');
-    var body = "Hi XLane, it's " + name + ". I'm at " + (carText ? 'the ' + carText : 'the car') + " and took the outside check-in photos. Please unlock it.";
-    if (typeof gtag === 'function') gtag('event', 'checkin_unlock_request');
-    document.getElementById('ckUnlock').classList.add('sent');
-    document.getElementById('ckUnlock').innerHTML = '<div class="ck-unlock-sent"><strong>Unlock requested.</strong> Our team will unlock the car shortly. If your text didn\'t open, <a href="sms:+19145704885?&amp;body=' + encodeURIComponent(body) + '">text us here</a>.' +
-      '<div class="ck-keys"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><span>Once it\'s unlocked, the <strong>keys are inside the center armrest</strong>. Then finish the steps below.</span></div></div>';
-    document.getElementById('lockedHint').hidden = true;
-    document.getElementById('afterUnlock').hidden = false;
-    location.href = 'sms:+19145704885?&body=' + encodeURIComponent(body);
+    }).then(function (result) {
+      unlockSending = false;
+      unlockRequestedAt = new Date().toISOString();
+      pickupUpload = result.folderId ? { folderId: result.folderId } : null;
+      var carText = [CK.car, CK.plate].filter(Boolean).join(' ');
+      var body = "Hi XLane, it's " + name + ". I'm at " + (carText ? 'the ' + carText : 'the car') + " and sent my check-in photos and selfie. Please unlock it.";
+      if (typeof gtag === 'function') gtag('event', 'checkin_unlock_request');
+      document.getElementById('ckUnlock').classList.add('sent');
+      document.getElementById('ckUnlock').innerHTML = '<div class="ck-unlock-sent"><strong>Photos received, unlock requested.</strong> Our team will check your selfie and unlock the car shortly. If your text didn\'t open, <a href="sms:+19145704885?&amp;body=' + encodeURIComponent(body) + '">text us here</a>.' +
+        '<div class="ck-keys"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><span>Once it\'s unlocked, the <strong>keys are inside the center armrest</strong>. Then finish the steps below.</span></div></div>';
+      document.getElementById('lockedHint').hidden = true;
+      document.getElementById('afterUnlock').hidden = false;
+      // These photos are already saved: lock them so they can't be swapped.
+      OUTSIDE_IDS.concat(['photoSelfie']).forEach(function (id) {
+        var input = document.getElementById(id);
+        input.disabled = true;
+        var sub = input.closest('.ci-upload') && input.closest('.ci-upload').querySelector('.ci-upload-sub');
+        if (sub) sub.textContent = 'Sent to our team';
+      });
+      location.href = 'sms:+19145704885?&body=' + encodeURIComponent(body);
+    }).catch(function (err) {
+      unlockSending = false;
+      btn.disabled = false;
+      note.textContent = "We couldn't send your photos (" + (err && err.message ? err.message : 'connection problem') + '). Check your signal and tap Unlock again.';
+      console.error(err);
+    });
   });
 
   // Same Web App as the Check-In page. The backend routes check-out
@@ -586,9 +640,15 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     var fullName = document.getElementById('fullName').value;
     var files = PHOTO_IDS.map(function(id) { return document.getElementById(id).files[0]; });
 
-    var riskSignals = collectRiskSignals({ front: files[0], back: files[1], driverSide: files[2], passengerSide: files[3], dashboard: files[4], damage: damageFiles.slice() });
-    Promise.all(files.concat(damageFiles).map(fileToBase64).concat([riskSignals])).then(function(results) {
+    var selfieFile = document.getElementById('photoSelfie').files[0];
+    var riskSignals = collectRiskSignals({ selfie: selfieFile, front: files[0], back: files[1], driverSide: files[2], passengerSide: files[3], dashboard: files[4], damage: damageFiles.slice() });
+    // Selfie and outside photos were already uploaded at unlock: send only
+    // the dashboard and damage photos now (everything, if that didn't happen).
+    var already = !!pickupUpload;
+    var toUpload = (already ? [null, null, null, null] : files.slice(0, 4)).concat([files[4]]).concat(damageFiles);
+    Promise.all(toUpload.map(fileToBase64).concat([already ? Promise.resolve('') : fileToBase64(selfieFile), riskSignals])).then(function(results) {
       var meta = results.pop();
+      var selfieData = results.pop();
       var payload = {
         formType: 'pickup',
         meta: meta,
@@ -599,6 +659,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         photoPassenger: results[3],
         photoDashboard: results[4],
         damagePhotos: results.slice(5),
+        photoSelfie: selfieData,
+        pickupFolderId: pickupUpload ? pickupUpload.folderId : '',
         car: [CK.car, CK.plate].filter(Boolean).join(' · '),
         unlockRequestedAt: unlockRequestedAt
       };

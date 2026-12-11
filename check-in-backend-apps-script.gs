@@ -43,7 +43,7 @@ var CHECKIN_HEADERS = [
   'Dashboard (Mileage & Fuel)', 'Damage Close-Ups', 'Folder Link',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
   'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID',
-  'Car', 'Unlock Requested'
+  'Car', 'Unlock Requested', 'Pickup Selfie'
 ];
 
 var CHECKOUT_FOLDER_NAME = 'XLane Check-Out Photos';
@@ -285,11 +285,11 @@ function verificationMetaCells(meta, fullName) {
 
 // Saves the full risk-signal record as metadata.json in the submission
 // folder and returns the meta object (empty for older page versions).
-function saveMetadataFile(folder, timestamp, data) {
+function saveMetadataFile(folder, timestamp, data, fileName) {
   var meta = (data.meta && typeof data.meta === 'object') ? data.meta : {};
   try {
     var record = { receivedAt: timestamp.toISOString(), fullName: data.fullName, formType: data.formType || 'verification', meta: meta };
-    folder.createFile('metadata.json', JSON.stringify(record, null, 2), 'application/json');
+    folder.createFile(fileName || 'metadata.json', JSON.stringify(record, null, 2), 'application/json');
   } catch (metaErr) { /* never block a submission over the metadata file */ }
   return meta;
 }
@@ -372,7 +372,7 @@ function vehicleMetaCells(meta, fullName) {
   var gps = gpsCells(meta, flags);
   var ipLoc = ipLocationText(meta, flags);
 
-  var labels = { front: 'Front', back: 'Back', driverSide: 'Driver side', passengerSide: 'Passenger side', dashboard: 'Dashboard', parking: 'Parking spot' };
+  var labels = { selfie: 'Selfie', front: 'Front', back: 'Back', driverSide: 'Driver side', passengerSide: 'Passenger side', dashboard: 'Dashboard', parking: 'Parking spot' };
   var lines = [], cameras = [];
   function addPhoto(p, label) {
     if (!p) return;
@@ -470,14 +470,16 @@ function distanceMiles(lat1, lng1, lat2, lng2) {
 function handleVehicleCheckin(data) {
   var rootFolder = getOrCreateFolder(CHECKIN_FOLDER_NAME);
   var timestamp = new Date();
-  var submissionFolder = rootFolder.createFolder(
-    data.fullName + ' — ' + timestamp.toISOString()
-  );
+  // The selfie and outside photos are normally uploaded at unlock time into
+  // a folder under the check-in root; the final submission reuses it.
+  var submissionFolder = pickupFolder(rootFolder, data.pickupFolderId) ||
+    rootFolder.createFolder(data.fullName + ' — ' + timestamp.toISOString());
 
-  var frontUrl = saveFile(submissionFolder, data.photoFront, 'front');
-  var backUrl = saveFile(submissionFolder, data.photoBack, 'back');
-  var driverUrl = saveFile(submissionFolder, data.photoDriver, 'driver-side');
-  var passengerUrl = saveFile(submissionFolder, data.photoPassenger, 'passenger-side');
+  var frontUrl = saveFile(submissionFolder, data.photoFront, 'front') || fileUrlByName(submissionFolder, 'front');
+  var backUrl = saveFile(submissionFolder, data.photoBack, 'back') || fileUrlByName(submissionFolder, 'back');
+  var driverUrl = saveFile(submissionFolder, data.photoDriver, 'driver-side') || fileUrlByName(submissionFolder, 'driver-side');
+  var passengerUrl = saveFile(submissionFolder, data.photoPassenger, 'passenger-side') || fileUrlByName(submissionFolder, 'passenger-side');
+  var selfieUrl = saveFile(submissionFolder, data.photoSelfie, 'pickup-selfie') || fileUrlByName(submissionFolder, 'pickup-selfie');
   var dashboardUrl = saveFile(submissionFolder, data.photoDashboard, 'dashboard-mileage-fuel');
   var damageUrls = (data.damagePhotos || []).slice(0, 6).map(function(img, i) {
     return saveFile(submissionFolder, img, 'damage-' + (i + 1));
@@ -498,7 +500,8 @@ function handleVehicleCheckin(data) {
     submissionFolder.getUrl()
   ].concat(vehicleMetaCells(meta, data.fullName)).concat([
     safeCell(data.car),
-    data.unlockRequestedAt && !isNaN(new Date(data.unlockRequestedAt)) ? new Date(data.unlockRequestedAt) : ''
+    data.unlockRequestedAt && !isNaN(new Date(data.unlockRequestedAt)) ? new Date(data.unlockRequestedAt) : '',
+    selfieUrl
   ]));
 
   return jsonResponse({ status: 'ok' });
@@ -615,19 +618,35 @@ function handleUnlockRequest(data) {
     }
   }
 
+  // Save the pickup selfie and outside photos now, before anyone unlocks.
+  var folder = null, selfieBlob = null;
+  if (data.photoSelfie) {
+    folder = getOrCreateFolder(CHECKIN_FOLDER_NAME).createFolder((name || 'Renter') + ' — ' + now.toISOString());
+    saveFile(folder, data.photoSelfie, 'pickup-selfie');
+    saveFile(folder, data.photoFront, 'front');
+    saveFile(folder, data.photoBack, 'back');
+    saveFile(folder, data.photoDriver, 'driver-side');
+    saveFile(folder, data.photoPassenger, 'passenger-side');
+    saveMetadataFile(folder, now, { fullName: name, formType: 'unlockRequest', meta: data.meta }, 'metadata-unlock.json');
+    selfieBlob = blobFromDataUrl(data.photoSelfie, 'pickup-selfie');
+  }
+
   // Latest verification under the same name (last 30 days).
   var verifyLine = '⚠ No verification found under this name in the last 30 days';
+  var verifySelfieUrl = '';
   try {
     var vs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VERIFY_SHEET_NAME);
     if (vs && vs.getLastRow() > 1) {
       var values = vs.getDataRange().getValues(), head = values[0];
       var nameCol = head.indexOf('Full Name'), timeCol = head.indexOf('Timestamp'), flagCol = head.indexOf('Risk Flags');
+      var selfieCol = head.indexOf('Selfie (License)');
       var me = normalizeName(name);
       for (var r = values.length - 1; r >= 1; r--) {
         var when = values[r][timeCol];
         if (!(when instanceof Date) || now.getTime() - when.getTime() > 30 * 86400000) continue;
         if (!sameName(me, normalizeName(values[r][nameCol]))) continue;
         var vFlags = flagCol >= 0 ? String(values[r][flagCol] || '') : '';
+        verifySelfieUrl = selfieCol >= 0 ? String(values[r][selfieCol] || '') : '';
         verifyLine = 'Verification on file: ' + Utilities.formatDate(when, 'America/New_York', 'MMM d, h:mm a') +
           (vFlags && vFlags !== 'None' ? ' · flags: ' + esc(vFlags) : '');
         break;
@@ -637,25 +656,82 @@ function handleUnlockRequest(data) {
 
   var browserFlags = browserIdMatchFlags({ device: data.device || {} }, name);
 
+  // Pickup selfie next to the verification selfie, for a face check.
+  var inlineImages = {}, faceHtml = '';
+  var verifyBlob = verifySelfieUrl ? blobFromDriveUrl(verifySelfieUrl) : null;
+  if (selfieBlob) inlineImages.pickupSelfie = selfieBlob;
+  if (verifyBlob) inlineImages.verifySelfie = verifyBlob;
+  if (selfieBlob || verifyBlob) {
+    var cell = function(cid, title) {
+      return '<td style="padding:0 8px 0 0;vertical-align:top;font:13px Arial,sans-serif;color:#0A1628">' +
+        '<b>' + title + '</b><br>' +
+        (inlineImages[cid] ? '<img src="cid:' + cid + '" width="240" style="width:240px;max-width:100%;border-radius:8px">' : '<i>Not available</i>') + '</td>';
+    };
+    faceHtml = '<table cellpadding="0" cellspacing="0"><tr>' + cell('pickupSelfie', 'Selfie at the car (now)') +
+      cell('verifySelfie', 'Renter Verification selfie') + '</tr></table>' +
+      '<p style="font:13px Arial,sans-serif;color:#0A1628"><b>Same person? Only then unlock.</b>' +
+      (folder ? ' · <a href="' + folder.getUrl() + '">Check-in photos</a>' : '') + '</p>';
+  }
+  var faceWarning = !data.photoSelfie ? '⚠ No selfie was sent with this request (old version of the page)'
+    : (!verifyBlob ? '⚠ No Renter Verification selfie found to compare against' : '');
+
   var lines = [
-    '<b>' + esc(name || 'A renter') + '</b> is at the car, took the outside photos, and asked us to unlock it.',
+    '<b>' + esc(name || 'A renter') + '</b> is at the car, took the outside photos' + (data.photoSelfie ? ' and a selfie' : '') + ', and asked us to unlock it.',
     car ? 'Car: <b>' + esc(car) + '</b>' : '',
     data.loc ? 'Parked at: ' + esc(data.loc) : '',
     'Requested: ' + esc(whenText),
     locLine,
     verifyLine,
-    browserFlags.length ? '⚠ ' + esc(browserFlags.join('; ')) : ''
+    browserFlags.length ? '⚠ ' + esc(browserFlags.join('; ')) : '',
+    faceWarning
   ].filter(function(x) { return x; });
   try {
     MailApp.sendEmail({
       to: ADMIN_EMAIL,
       subject: 'Unlock request: ' + (name || 'renter') + (car ? ' · ' + car : '') + ' · ' + whenText,
-      htmlBody: lines.join('<br>')
+      htmlBody: faceHtml + lines.join('<br>'),
+      inlineImages: inlineImages
     });
   } catch (mailErr) {
-    return jsonResponse({ status: 'error', message: 'Email failed: ' + mailErr.message });
+    // Photos are saved; the renter's text still reaches the team.
+    if (!folder) return jsonResponse({ status: 'error', message: 'Email failed: ' + mailErr.message });
+    return jsonResponse({ status: 'ok', folderId: folder.getId(), warning: 'Email failed' });
   }
-  return jsonResponse({ status: 'ok' });
+  return jsonResponse({ status: 'ok', folderId: folder ? folder.getId() : '' });
+}
+
+// Returns the pickup folder created at unlock time, only if it really is a
+// folder inside the check-in photos folder.
+function pickupFolder(rootFolder, folderId) {
+  if (!folderId || !/^[A-Za-z0-9_-]{10,}$/.test(String(folderId))) return null;
+  try {
+    var f = DriveApp.getFolderById(folderId);
+    var parents = f.getParents();
+    while (parents.hasNext()) { if (parents.next().getId() === rootFolder.getId()) return f; }
+  } catch (e) {}
+  return null;
+}
+
+function fileUrlByName(folder, label) {
+  var names = [label + '.jpg', label + '.png'];
+  for (var i = 0; i < names.length; i++) {
+    var it = folder.getFilesByName(names[i]);
+    if (it.hasNext()) return it.next().getUrl();
+  }
+  return '';
+}
+
+function blobFromDataUrl(base64Data, label) {
+  var m = String(base64Data || '').match(/^data:(.+);base64,(.*)$/);
+  if (!m) return null;
+  try { return Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], label + (m[1].indexOf('png') > -1 ? '.png' : '.jpg')); }
+  catch (e) { return null; }
+}
+
+function blobFromDriveUrl(url) {
+  var m = String(url || '').match(/\/d\/([A-Za-z0-9_-]+)/) || String(url || '').match(/[?&]id=([A-Za-z0-9_-]+)/);
+  if (!m) return null;
+  try { return DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return null; }
 }
 
 function saveFile(folder, base64Data, label) {
