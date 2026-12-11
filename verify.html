@@ -350,7 +350,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   // screenshots) have none, which is itself a signal.
   function readPhotoDetails(file) {
     if (!file) return Promise.resolve(null);
-    var base = { type: file.type || '', sizeKB: Math.round(file.size / 1024), hasExif: false };
+    var base = { type: file.type || '', sizeKB: Math.round(file.size / 1024), hasExif: false,
+      lastModifiedAgeMinutes: file.lastModified ? Math.round((Date.now() - file.lastModified) / 60000) : null };
     return new Promise(function(resolve) {
       var reader = new FileReader();
       reader.onload = function() {
@@ -420,7 +421,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     var exif = ifd0[0x8769] ? readIfd(start + ifd0[0x8769]) : {};
     var gps = ifd0[0x8825] ? readIfd(start + ifd0[0x8825]) : {};
 
-    var out = { hasExif: true };
+    function tagList(t) { return Object.keys(t).map(function(k) { return '0x' + Number(k).toString(16); }); }
+    var out = { hasExif: true, exifTags: { ifd0: tagList(ifd0), exif: tagList(exif), gps: tagList(gps) } };
     if (ifd0[0x010F]) out.make = ifd0[0x010F];
     if (ifd0[0x0110]) out.model = ifd0[0x0110];
     if (ifd0[0x0131]) out.software = ifd0[0x0131];
