@@ -165,9 +165,14 @@ function verificationMetaCells(meta) {
     var camera = [p.make, p.model].filter(function(x) { return x; }).join(' ').trim();
     if (camera && cameras.indexOf(camera) === -1) cameras.push(camera);
 
+    // iPhone/iPad Safari strips camera model, date and GPS from every photo
+    // but keeps a basic metadata block, so only a photo with NO metadata at
+    // all (or a PNG, the screenshot format) is flagged.
     var isPng = /png/i.test(p.type || '');
-    if (!camera) {
-      flags.push(label + ': no camera data' + (isPng ? ', PNG file' : '') + ' (possible screenshot or edited/downloaded image)');
+    if (isPng) {
+      flags.push(label + ': PNG file (possible screenshot)');
+    } else if (p.hasExif === false) {
+      flags.push(label + ': no photo metadata (possible screenshot or downloaded image)');
     }
     if (p.software && EDITING_APPS.test(p.software)) {
       flags.push(label + ': edited in ' + p.software);
@@ -179,7 +184,15 @@ function verificationMetaCells(meta) {
       if (age < -60) flags.push(label + ': photo date is in the future');
       takenCells.push(p.taken + ' · ' + (age >= 0 ? formatAge(age) + ' before submit' : 'future date'));
     } else {
-      takenCells.push(camera ? 'No date in photo' : 'No camera data' + (isPng ? ' (PNG)' : ''));
+      // No capture date (normal on iPhone): fall back to when the file was
+      // created on the device, which for a camera shot is the capture time.
+      var fileAge = Number(p.lastModifiedAgeMinutes);
+      var note = isPng ? 'PNG file' : (p.hasExif === false ? 'No photo metadata' : 'No capture date (phone hides it)');
+      if (p.lastModifiedAgeMinutes !== null && p.lastModifiedAgeMinutes !== undefined && isFinite(fileAge)) {
+        note += ' · file created ' + (fileAge >= 0 ? formatAge(fileAge) + ' before submit' : 'in the future');
+        if (fileAge > 72 * 60) flags.push(label + ': file created ' + formatAge(fileAge) + ' before submission');
+      }
+      takenCells.push(note);
     }
   });
   if (cameras.length > 1) flags.push('Photos from different devices');
