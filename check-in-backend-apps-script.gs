@@ -22,8 +22,17 @@
 var VERIFY_FOLDER_NAME = 'XLane Verification Photos';
 var VERIFY_SHEET_NAME = 'Verifications';
 var VERIFY_HEADERS = [
-  'Timestamp', 'Full Name', 'Selfie (License)', 'Card Front', 'Card Back', 'Folder Link'
+  'Timestamp', 'Full Name', 'Selfie (License)', 'Card Front', 'Card Back', 'Folder Link',
+  'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
+  'Selfie Taken', 'Card Front Taken', 'Card Back Taken', 'Camera / Phone',
+  'Device', 'Time Zone', 'Language', 'Risk Flags'
 ];
+// Approximate location of the LIC office (30-10 41st Ave), used only to
+// show a rough "mi from office" next to the renter's GPS location.
+var OFFICE_LAT = 40.7522;
+var OFFICE_LNG = -73.9361;
+// Photos edited in these apps get a risk flag.
+var EDITING_APPS = /photoshop|lightroom|snapseed|picsart|canva|gimp|facetune|pixelmator|fotor|vsco/i;
 var OLD_VERIFY_SHEET_NAME = 'Check-Ins';
 var OLD_VERIFY_FOLDER_NAME = 'XLane Check-In Photos';
 
@@ -89,7 +98,18 @@ function handleVerification(data) {
   var cardFrontUrl = saveFile(submissionFolder, data.cardFront, 'card-front');
   var cardBackUrl = saveFile(submissionFolder, data.cardBack, 'card-back');
 
+  // Fraud-prevention metadata (location, device, original photo details).
+  // Saved in full as metadata.json in the submission folder, and summarized
+  // in the extra sheet columns. Older page versions send no meta: the new
+  // columns are then left mostly blank.
+  var meta = (data.meta && typeof data.meta === 'object') ? data.meta : {};
+  try {
+    var record = { receivedAt: timestamp.toISOString(), fullName: data.fullName, meta: meta };
+    submissionFolder.createFile('metadata.json', JSON.stringify(record, null, 2), 'application/json');
+  } catch (metaErr) { /* never block a verification over the metadata file */ }
+
   var sheet = getOrCreateSheet(VERIFY_SHEET_NAME, VERIFY_HEADERS);
+  ensureHeaders(sheet, VERIFY_HEADERS);
   sheet.appendRow([
     timestamp,
     data.fullName,
@@ -97,9 +117,107 @@ function handleVerification(data) {
     cardFrontUrl,
     cardBackUrl,
     submissionFolder.getUrl()
-  ]);
+  ].concat(verificationMetaCells(meta)));
 
   return jsonResponse({ status: 'ok' });
+}
+
+// Builds the 12 metadata cells (GPS Location ... Risk Flags) for a row.
+function verificationMetaCells(meta) {
+  var flags = [];
+  var gps = meta.gps || {};
+  var ip = meta.ip || {};
+  var device = meta.device || {};
+  var photos = meta.photos || {};
+
+  // GPS
+  var gpsCell = '', accuracyCell = '';
+  var lat = Number(gps.lat), lng = Number(gps.lng), acc = Number(gps.accuracy);
+  if (gps.status === 'ok' && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+    var miles = distanceMiles(lat, lng, OFFICE_LAT, OFFICE_LNG);
+    gpsCell = '=HYPERLINK("https://www.google.com/maps?q=' + lat.toFixed(6) + ',' + lng.toFixed(6) + '","' +
+      lat.toFixed(5) + ', ' + lng.toFixed(5) + ' (≈' + miles.toFixed(1) + ' mi from office)")';
+    if (isFinite(acc)) {
+      accuracyCell = Math.round(acc);
+      if (acc > 1000) flags.push('Low GPS accuracy (' + Math.round(acc) + ' m)');
+    }
+  } else if (meta.gps) {
+    var gpsLabels = { denied: 'Denied', unavailable: 'Unavailable', timeout: 'No response', unsupported: 'Not supported' };
+    gpsCell = gpsLabels[gps.status] || 'Unavailable';
+    flags.push('Location ' + gpsCell.toLowerCase());
+  }
+
+  // IP location (from the site's /api/geo)
+  var ipLoc = [ip.city, ip.region, ip.country].filter(function(x) { return x; }).join(', ');
+  if (ip.country && ip.country !== 'US') {
+    flags.push('IP outside US (' + ip.country + ')');
+  } else if (ip.region && ip.region !== 'NY' && ip.region !== 'NJ') {
+    flags.push('IP outside NY/NJ (' + ip.region + ')');
+  }
+
+  // Original photo details (read in the browser before compression)
+  var labels = { selfie: 'Selfie', cardFront: 'Card front', cardBack: 'Card back' };
+  var takenCells = [], cameras = [];
+  ['selfie', 'cardFront', 'cardBack'].forEach(function(key) {
+    var p = photos[key];
+    if (!p) { takenCells.push(''); return; }
+    var label = labels[key];
+    var camera = [p.make, p.model].filter(function(x) { return x; }).join(' ').trim();
+    if (camera && cameras.indexOf(camera) === -1) cameras.push(camera);
+
+    var isPng = /png/i.test(p.type || '');
+    if (!camera) {
+      flags.push(label + ': no camera data' + (isPng ? ', PNG file' : '') + ' (possible screenshot or edited/downloaded image)');
+    }
+    if (p.software && EDITING_APPS.test(p.software)) {
+      flags.push(label + ': edited in ' + p.software);
+    }
+
+    var age = Number(p.ageMinutes);
+    if (p.taken && isFinite(age)) {
+      if (age > 72 * 60) flags.push(label + ': taken ' + formatAge(age) + ' before submission');
+      if (age < -60) flags.push(label + ': photo date is in the future');
+      takenCells.push(p.taken + ' · ' + (age >= 0 ? formatAge(age) + ' before submit' : 'future date'));
+    } else {
+      takenCells.push(camera ? 'No date in photo' : 'No camera data' + (isPng ? ' (PNG)' : ''));
+    }
+  });
+  if (cameras.length > 1) flags.push('Photos from different devices');
+
+  return [
+    gpsCell,
+    accuracyCell,
+    safeCell(ip.ip),
+    safeCell(ipLoc),
+    safeCell(takenCells[0]),
+    safeCell(takenCells[1]),
+    safeCell(takenCells[2]),
+    safeCell(cameras.join(' / ')),
+    safeCell(device.summary),
+    safeCell(device.timeZone),
+    safeCell(device.language),
+    safeCell(flags.length ? flags.join('; ') : (meta.gps ? 'None' : ''))
+  ];
+}
+
+// Text values come from the renter's browser: never let them become formulas.
+function safeCell(value) {
+  var s = value === undefined || value === null ? '' : String(value).slice(0, 500);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+
+function formatAge(minutes) {
+  if (minutes < 60) return Math.round(minutes) + ' min';
+  if (minutes < 48 * 60) return Math.round(minutes / 60) + ' hr';
+  return Math.round(minutes / 1440) + ' days';
+}
+
+function distanceMiles(lat1, lng1, lat2, lng2) {
+  var toRad = Math.PI / 180;
+  var dLat = (lat2 - lat1) * toRad, dLng = (lng2 - lng1) * toRad;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function handleVehicleCheckin(data) {
