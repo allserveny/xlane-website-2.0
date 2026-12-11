@@ -51,8 +51,11 @@ var CHECKOUT_HEADERS = [
   'Timestamp', 'Full Name', 'Front', 'Back', 'Driver Side', 'Passenger Side', 'Folder Link',
   'Dashboard (Mileage & Fuel)',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
-  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID'
+  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID',
+  'Parking Spot', 'Lock Requested'
 ];
+// Drop-off: the renter's "I've left the car, lock it" alert is emailed here.
+var ADMIN_EMAIL = 'admin@xlanerentals.com';
 // Check-in/check-out photos should be taken at the car, right before
 // submitting: older photos get a risk flag.
 var VEHICLE_PHOTO_MAX_AGE_MINUTES = 60;
@@ -84,6 +87,9 @@ function doPost(e) {
 
     if (data.formType === 'checkout') {
       return handleCheckout(data);
+    }
+    if (data.formType === 'lockRequest') {
+      return handleLockRequest(data);
     }
     if (data.formType === 'pickup') {
       return handleVehicleCheckin(data);
@@ -249,7 +255,7 @@ function vehicleMetaCells(meta, fullName) {
   var gps = gpsCells(meta, flags);
   var ipLoc = ipLocationText(meta, flags);
 
-  var labels = { front: 'Front', back: 'Back', driverSide: 'Driver side', passengerSide: 'Passenger side', dashboard: 'Dashboard' };
+  var labels = { front: 'Front', back: 'Back', driverSide: 'Driver side', passengerSide: 'Passenger side', dashboard: 'Dashboard', parking: 'Parking spot' };
   var lines = [], cameras = [];
   function addPhoto(p, label) {
     if (!p) return;
@@ -390,6 +396,7 @@ function handleCheckout(data) {
   var driverUrl = saveFile(submissionFolder, data.photoDriver, 'driver-side');
   var passengerUrl = saveFile(submissionFolder, data.photoPassenger, 'passenger-side');
   var dashboardUrl = saveFile(submissionFolder, data.photoDashboard, 'dashboard-mileage-fuel');
+  var parkingUrl = saveFile(submissionFolder, data.photoParking, 'parking-spot');
 
   var meta = saveMetadataFile(submissionFolder, timestamp, data);
   var sheet = getOrCreateSheet(CHECKOUT_SHEET_NAME, CHECKOUT_HEADERS);
@@ -403,8 +410,62 @@ function handleCheckout(data) {
     passengerUrl,
     submissionFolder.getUrl(),
     dashboardUrl
-  ].concat(vehicleMetaCells(meta, data.fullName)));
+  ].concat(vehicleMetaCells(meta, data.fullName)).concat([
+    parkingUrl,
+    ''
+  ]));
 
+  return jsonResponse({ status: 'ok' });
+}
+
+// Drop-off: the renter tapped "I've left the car, lock it" after submitting
+// their return photos. Emails the team and stamps the matching Check-Outs row.
+function handleLockRequest(data) {
+  var now = new Date();
+  var name = String(data.fullName || '').trim();
+  var folderLink = '', rowFound = false;
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CHECKOUT_SHEET_NAME);
+    if (sheet && sheet.getLastRow() > 1) {
+      ensureHeaders(sheet, CHECKOUT_HEADERS);
+      var values = sheet.getDataRange().getValues();
+      var head = values[0];
+      var nameCol = head.indexOf('Full Name'), timeCol = head.indexOf('Timestamp');
+      var folderCol = head.indexOf('Folder Link'), lockCol = head.indexOf('Lock Requested');
+      var me = normalizeName(name);
+      for (var r = values.length - 1; r >= 1; r--) {
+        var when = values[r][timeCol];
+        if (!(when instanceof Date) || now.getTime() - when.getTime() > 12 * 3600000) continue;
+        if (!sameName(me, normalizeName(values[r][nameCol]))) continue;
+        folderLink = String(values[r][folderCol] || '');
+        if (lockCol >= 0) sheet.getRange(r + 1, lockCol + 1).setValue(now);
+        rowFound = true;
+        break;
+      }
+    }
+  } catch (sheetErr) { /* the email below still goes out */ }
+
+  var gps = data.gps || {};
+  var lat = Number(gps.lat), lng = Number(gps.lng);
+  var mapLink = (gps.status === 'ok' && isFinite(lat) && isFinite(lng))
+    ? 'https://www.google.com/maps?q=' + lat.toFixed(6) + ',' + lng.toFixed(6) : '';
+  var whenText = Utilities.formatDate(now, 'America/New_York', 'EEE MMM d, h:mm a');
+  var esc = function(t) { return String(t || '').replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var lines = [
+    '<b>' + esc(name || 'A renter') + '</b> has left the car and asked us to lock it.',
+    'Requested: ' + esc(whenText),
+    mapLink ? 'Phone location when tapping: <a href="' + mapLink + '">open map</a>' : 'Phone location: not shared',
+    folderLink ? 'Return photos: <a href="' + esc(folderLink) + '">open folder</a>' : (rowFound ? '' : 'No matching check-out found in the last 12 hours: check the Check-Outs tab.')
+  ].filter(function(x) { return x; });
+  try {
+    MailApp.sendEmail({
+      to: ADMIN_EMAIL,
+      subject: 'Lock request: ' + (name || 'renter') + ' · ' + whenText,
+      htmlBody: lines.join('<br>')
+    });
+  } catch (mailErr) {
+    return jsonResponse({ status: 'error', message: 'Email failed: ' + mailErr.message });
+  }
   return jsonResponse({ status: 'ok' });
 }
 
