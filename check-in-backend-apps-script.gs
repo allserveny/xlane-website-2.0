@@ -189,7 +189,11 @@ function verificationMetaCells(meta) {
       var fileAge = Number(p.lastModifiedAgeMinutes);
       var note = isPng ? 'PNG file' : (p.hasExif === false ? 'No photo metadata' : 'No capture date (phone hides it)');
       if (p.lastModifiedAgeMinutes !== null && p.lastModifiedAgeMinutes !== undefined && isFinite(fileAge)) {
-        note += ' · file created ' + (fileAge >= 0 ? formatAge(fileAge) + ' before submit' : 'in the future');
+        var created = p.lastModified ? new Date(p.lastModified) : null;
+        var createdText = (created && !isNaN(created.getTime()))
+          ? 'file created ' + Utilities.formatDate(created, 'America/New_York', 'MMM d, yyyy h:mm:ss a') + ' · '
+          : 'file created ';
+        note += ' · ' + createdText + (fileAge >= 0 ? formatAge(fileAge) + ' before submit' : 'in the future');
         if (fileAge > 72 * 60) flags.push(label + ': file created ' + formatAge(fileAge) + ' before submission');
       }
       takenCells.push(note);
