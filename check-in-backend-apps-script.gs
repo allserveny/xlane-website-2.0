@@ -243,7 +243,59 @@ function handleVerification(data) {
     submissionFolder.getUrl()
   ].concat(verificationMetaCells(meta, data.fullName)));
 
+  // Email alert; never blocks the submission if it fails.
+  try {
+    var row = sheet.getRange(sheet.getLastRow(), 1, 1, VERIFY_HEADERS.length).getValues()[0];
+    sendVerificationEmail(data, timestamp, row, submissionFolder.getUrl(), sheet);
+  } catch (mailErr) {}
+
   return jsonResponse({ status: 'ok' });
+}
+
+// Emails the team a summary of a new verification with the 3 photos shown
+// in the email, the risk flags, location and links to the photos and sheet.
+function sendVerificationEmail(data, timestamp, row, folderUrl, sheet) {
+  var col = function(name) { var i = VERIFY_HEADERS.indexOf(name); return i > -1 ? String(row[i] || '') : ''; };
+  var esc = function(t) { return String(t || '').replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var name = String(data.fullName || '').trim() || 'Unknown name';
+  var whenText = Utilities.formatDate(timestamp, 'America/New_York', 'EEE MMM d, h:mm a');
+  var flags = col('Risk Flags');
+  var hasFlags = flags && flags !== 'None';
+
+  var images = {}, imgHtml = [];
+  [['selfie', data.selfiePhoto, 'Selfie with license'], ['cardFront', data.cardFront, 'Card front'], ['cardBack', data.cardBack, 'Card back']].forEach(function(p) {
+    var blob = blobFromDataUrl(p[1], p[0]);
+    if (!blob) return;
+    images[p[0]] = blob;
+    imgHtml.push('<td style="padding:4px;vertical-align:top;text-align:center;font-size:12px;color:#5B6B7F;">' +
+      '<img src="cid:' + p[0] + '" style="width:180px;max-width:100%;border-radius:8px;display:block;margin-bottom:4px;">' + p[2] + '</td>');
+  });
+
+  var gps = col('GPS Location');
+  var gpsLink = /^-?\d+\.\d+,\s*-?\d+\.\d+/.test(gps) ? '<a href="https://www.google.com/maps?q=' + encodeURIComponent(gps.split(' ')[0]) + '">' + esc(gps) + '</a>' : esc(gps || 'not shared');
+
+  var html = [
+    '<div style="font-family:Arial,sans-serif;font-size:14px;color:#0A1628;line-height:1.5;">',
+    '<p style="font-size:16px;margin:0 0 8px;"><b>' + esc(name) + '</b> submitted the Renter Verification form.</p>',
+    '<p style="margin:0 0 12px;color:#5B6B7F;">' + esc(whenText) + '</p>',
+    hasFlags
+      ? '<p style="background:#FDF0EC;border:1px solid #F0C2B5;color:#8a3320;border-radius:8px;padding:10px;margin:0 0 12px;"><b>⚠ Risk flags:</b> ' + esc(flags) + '</p>'
+      : '<p style="background:#EEF8F1;border:1px solid #BFE3CB;color:#1a6644;border-radius:8px;padding:10px;margin:0 0 12px;"><b>No risk flags</b></p>',
+    imgHtml.length ? '<table style="border-collapse:collapse;margin:0 0 12px;"><tr>' + imgHtml.join('') + '</tr></table>' : '',
+    '<p style="margin:0 0 4px;">GPS: ' + gpsLink + '</p>',
+    '<p style="margin:0 0 4px;">IP location: ' + esc(col('IP Location') || 'unknown') + '</p>',
+    '<p style="margin:0 0 4px;">Device: ' + esc(col('Device') || 'unknown') + '</p>',
+    '<p style="margin:12px 0 0;"><a href="' + esc(folderUrl) + '">Open the photos folder</a> · ' +
+      '<a href="' + esc(sheet.getParent().getUrl() + '#gid=' + sheet.getSheetId()) + '">Open the Verifications sheet</a></p>',
+    '</div>'
+  ].join('');
+
+  MailApp.sendEmail({
+    to: ADMIN_EMAIL,
+    subject: (hasFlags ? '⚠ ' : '') + 'New verification: ' + name + ' · ' + whenText,
+    htmlBody: html,
+    inlineImages: images
+  });
 }
 
 // Builds the 12 metadata cells (GPS Location ... Risk Flags) for a
