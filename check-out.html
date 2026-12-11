@@ -242,6 +242,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         </label>
         <div class="co-progress" id="coProgress"><strong>0 of 5</strong> photos added</div>
 
+        <p class="ci-hint" style="margin-top:22px;">To help prevent fraud, we collect your location and device information with these photos. Your browser may ask for permission to share your location.</p>
         <div class="ci-submit-row">
           <button type="submit" class="btn-primary">Submit Return Photos →</button>
           <div class="form-nav-left" style="margin-top:14px;">Your photos are stored privately and used only as a record of your rental.</div>
@@ -344,6 +345,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 </div>
 
 <script src="js/script.js"></script>
+<script src="js/risk-signals.js"></script>
 <script>
   function handleFile(input, boxId) {
     const box = document.getElementById(boxId);
@@ -440,9 +442,12 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     var fullName = document.getElementById('fullName').value;
     var files = PHOTO_IDS.map(function(id) { return document.getElementById(id).files[0]; });
 
-    Promise.all(files.map(fileToBase64)).then(function(results) {
+    var riskSignals = collectRiskSignals({ front: files[0], back: files[1], driverSide: files[2], passengerSide: files[3], dashboard: files[4] });
+    Promise.all(files.map(fileToBase64).concat([riskSignals])).then(function(results) {
+      var meta = results.pop();
       var payload = {
         formType: 'checkout',
+        meta: meta,
         fullName: fullName,
         photoFront: results[0],
         photoBack: results[1],

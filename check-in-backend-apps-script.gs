@@ -40,15 +40,22 @@ var CHECKIN_FOLDER_NAME = 'XLane Vehicle Check-In Photos';
 var CHECKIN_SHEET_NAME = 'Check-Ins';
 var CHECKIN_HEADERS = [
   'Timestamp', 'Full Name', 'Front', 'Back', 'Driver Side', 'Passenger Side',
-  'Dashboard (Mileage & Fuel)', 'Damage Close-Ups', 'Folder Link'
+  'Dashboard (Mileage & Fuel)', 'Damage Close-Ups', 'Folder Link',
+  'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
+  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags'
 ];
 
 var CHECKOUT_FOLDER_NAME = 'XLane Check-Out Photos';
 var CHECKOUT_SHEET_NAME = 'Check-Outs';
 var CHECKOUT_HEADERS = [
   'Timestamp', 'Full Name', 'Front', 'Back', 'Driver Side', 'Passenger Side', 'Folder Link',
-  'Dashboard (Mileage & Fuel)'
+  'Dashboard (Mileage & Fuel)',
+  'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
+  'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags'
 ];
+// Check-in/check-out photos should be taken at the car, right before
+// submitting: older photos get a risk flag.
+var VEHICLE_PHOTO_MAX_AGE_MINUTES = 60;
 
 // Renames the old identity tab/folder the first time this version runs.
 function migrateOldNames() {
@@ -98,15 +105,9 @@ function handleVerification(data) {
   var cardFrontUrl = saveFile(submissionFolder, data.cardFront, 'card-front');
   var cardBackUrl = saveFile(submissionFolder, data.cardBack, 'card-back');
 
-  // Fraud-prevention metadata (location, device, original photo details).
-  // Saved in full as metadata.json in the submission folder, and summarized
-  // in the extra sheet columns. Older page versions send no meta: the new
-  // columns are then left mostly blank.
-  var meta = (data.meta && typeof data.meta === 'object') ? data.meta : {};
-  try {
-    var record = { receivedAt: timestamp.toISOString(), fullName: data.fullName, meta: meta };
-    submissionFolder.createFile('metadata.json', JSON.stringify(record, null, 2), 'application/json');
-  } catch (metaErr) { /* never block a verification over the metadata file */ }
+  // Fraud-prevention metadata (location, device, photo details): saved in
+  // full as metadata.json and summarized in the extra sheet columns.
+  var meta = saveMetadataFile(submissionFolder, timestamp, data);
 
   var sheet = getOrCreateSheet(VERIFY_SHEET_NAME, VERIFY_HEADERS);
   ensureHeaders(sheet, VERIFY_HEADERS);
@@ -122,98 +123,149 @@ function handleVerification(data) {
   return jsonResponse({ status: 'ok' });
 }
 
-// Builds the 12 metadata cells (GPS Location ... Risk Flags) for a row.
+// Builds the 12 metadata cells (GPS Location ... Risk Flags) for a
+// verification row.
 function verificationMetaCells(meta) {
   var flags = [];
-  var gps = meta.gps || {};
-  var ip = meta.ip || {};
   var device = meta.device || {};
   var photos = meta.photos || {};
+  var gps = gpsCells(meta, flags);
+  var ipLoc = ipLocationText(meta, flags);
 
-  // GPS
-  var gpsCell = '', accuracyCell = '';
-  var lat = Number(gps.lat), lng = Number(gps.lng), acc = Number(gps.accuracy);
-  if (gps.status === 'ok' && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-    var miles = distanceMiles(lat, lng, OFFICE_LAT, OFFICE_LNG);
-    gpsCell = '=HYPERLINK("https://www.google.com/maps?q=' + lat.toFixed(6) + ',' + lng.toFixed(6) + '","' +
-      lat.toFixed(5) + ', ' + lng.toFixed(5) + ' (≈' + miles.toFixed(1) + ' mi from office)")';
-    if (isFinite(acc)) {
-      accuracyCell = Math.round(acc);
-      if (acc > 1000) flags.push('Low GPS accuracy (' + Math.round(acc) + ' m)');
-    }
-  } else if (meta.gps) {
-    var gpsLabels = { denied: 'Denied', unavailable: 'Unavailable', timeout: 'No response', unsupported: 'Not supported' };
-    gpsCell = gpsLabels[gps.status] || 'Unavailable';
-    flags.push('Location ' + gpsCell.toLowerCase());
-  }
-
-  // IP location (from the site's /api/geo)
-  var ipLoc = [ip.city, ip.region, ip.country].filter(function(x) { return x; }).join(', ');
-  if (ip.country && ip.country !== 'US') {
-    flags.push('IP outside US (' + ip.country + ')');
-  } else if (ip.region && ip.region !== 'NY' && ip.region !== 'NJ') {
-    flags.push('IP outside NY/NJ (' + ip.region + ')');
-  }
-
-  // Original photo details (read in the browser before compression)
   var labels = { selfie: 'Selfie', cardFront: 'Card front', cardBack: 'Card back' };
   var takenCells = [], cameras = [];
   ['selfie', 'cardFront', 'cardBack'].forEach(function(key) {
     var p = photos[key];
     if (!p) { takenCells.push(''); return; }
-    var label = labels[key];
     var camera = [p.make, p.model].filter(function(x) { return x; }).join(' ').trim();
     if (camera && cameras.indexOf(camera) === -1) cameras.push(camera);
-
-    // iPhone/iPad Safari strips camera model, date and GPS from every photo
-    // but keeps a basic metadata block, so only a photo with NO metadata at
-    // all (or a PNG, the screenshot format) is flagged.
-    var isPng = /png/i.test(p.type || '');
-    if (isPng) {
-      flags.push(label + ': PNG file (possible screenshot)');
-    } else if (p.hasExif === false) {
-      flags.push(label + ': no photo metadata (possible screenshot or downloaded image)');
-    }
-    if (p.software && EDITING_APPS.test(p.software)) {
-      flags.push(label + ': edited in ' + p.software);
-    }
-
-    var age = Number(p.ageMinutes);
-    if (p.taken && isFinite(age)) {
-      if (age > 72 * 60) flags.push(label + ': taken ' + formatAge(age) + ' before submission');
-      if (age < -60) flags.push(label + ': photo date is in the future');
-      takenCells.push(p.taken + ' · ' + (age >= 0 ? formatAge(age) + ' before submit' : 'future date'));
-    } else {
-      // No capture date (normal on iPhone): fall back to when the file was
-      // created on the device, which for a camera shot is the capture time.
-      var fileAge = Number(p.lastModifiedAgeMinutes);
-      var parts = [];
-      if (p.lastModifiedAgeMinutes !== null && p.lastModifiedAgeMinutes !== undefined && isFinite(fileAge)) {
-        var created = p.lastModified ? new Date(p.lastModified) : null;
-        if (created && !isNaN(created.getTime())) {
-          parts.push(Utilities.formatDate(created, 'America/New_York', 'MMM d, yyyy h:mm:ss a'));
-        }
-        parts.push(fileAge >= 0 ? formatAge(fileAge) + ' before submit' : 'future date');
-        if (fileAge > 72 * 60) flags.push(label + ': photo dated ' + formatAge(fileAge) + ' before submission');
-      } else {
-        parts.push('No date available');
-      }
-      if (isPng) parts.push('PNG file');
-      else if (p.hasExif === false) parts.push('no photo metadata');
-      takenCells.push(parts.join(' · '));
-    }
+    takenCells.push(photoDateText(p, labels[key], 72 * 60, flags));
   });
   if (cameras.length > 1) flags.push('Photos from different devices');
 
   return [
-    gpsCell,
-    accuracyCell,
-    safeCell(ip.ip),
+    gps[0],
+    gps[1],
+    safeCell((meta.ip || {}).ip),
     safeCell(ipLoc),
     safeCell(takenCells[0]),
     safeCell(takenCells[1]),
     safeCell(takenCells[2]),
     safeCell(cameras.join(' / ')),
+    safeCell(device.summary),
+    safeCell(device.timeZone),
+    safeCell(device.language),
+    safeCell(flags.length ? flags.join('; ') : (meta.gps ? 'None' : ''))
+  ];
+}
+
+// Saves the full risk-signal record as metadata.json in the submission
+// folder and returns the meta object (empty for older page versions).
+function saveMetadataFile(folder, timestamp, data) {
+  var meta = (data.meta && typeof data.meta === 'object') ? data.meta : {};
+  try {
+    var record = { receivedAt: timestamp.toISOString(), fullName: data.fullName, formType: data.formType || 'verification', meta: meta };
+    folder.createFile('metadata.json', JSON.stringify(record, null, 2), 'application/json');
+  } catch (metaErr) { /* never block a submission over the metadata file */ }
+  return meta;
+}
+
+// GPS cell, accuracy cell and GPS flags, shared by all three forms.
+function gpsCells(meta, flags) {
+  var gps = meta.gps || {};
+  var lat = Number(gps.lat), lng = Number(gps.lng), acc = Number(gps.accuracy);
+  if (gps.status === 'ok' && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+    var miles = distanceMiles(lat, lng, OFFICE_LAT, OFFICE_LNG);
+    var cell = '=HYPERLINK("https://www.google.com/maps?q=' + lat.toFixed(6) + ',' + lng.toFixed(6) + '","' +
+      lat.toFixed(5) + ', ' + lng.toFixed(5) + ' (≈' + miles.toFixed(1) + ' mi from office)")';
+    var accCell = '';
+    if (isFinite(acc)) {
+      accCell = Math.round(acc);
+      if (acc > 1000) flags.push('Low GPS accuracy (' + Math.round(acc) + ' m)');
+    }
+    return [cell, accCell];
+  }
+  if (meta.gps) {
+    var gpsLabels = { denied: 'Denied', unavailable: 'Unavailable', timeout: 'No response', unsupported: 'Not supported' };
+    var label = gpsLabels[gps.status] || 'Unavailable';
+    flags.push('Location ' + label.toLowerCase());
+    return [label, ''];
+  }
+  return ['', ''];
+}
+
+// IP location text and IP flags, shared by all three forms.
+function ipLocationText(meta, flags) {
+  var ip = meta.ip || {};
+  if (ip.country && ip.country !== 'US') {
+    flags.push('IP outside US (' + ip.country + ')');
+  } else if (ip.region && ip.region !== 'NY' && ip.region !== 'NJ') {
+    flags.push('IP outside NY/NJ (' + ip.region + ')');
+  }
+  return [ip.city, ip.region, ip.country].filter(function(x) { return x; }).join(', ');
+}
+
+// One photo's date text, adding flags for screenshots, edits and old photos.
+function photoDateText(p, label, maxAgeMinutes, flags) {
+  var isPng = /png/i.test(p.type || '');
+  if (isPng) {
+    flags.push(label + ': PNG file (possible screenshot)');
+  } else if (p.hasExif === false) {
+    flags.push(label + ': no photo metadata (possible screenshot or downloaded image)');
+  }
+  if (p.software && EDITING_APPS.test(p.software)) {
+    flags.push(label + ': edited in ' + p.software);
+  }
+  var age = Number(p.ageMinutes);
+  if (p.taken && isFinite(age)) {
+    if (age > maxAgeMinutes) flags.push(label + ': taken ' + formatAge(age) + ' before submission');
+    if (age < -60) flags.push(label + ': photo date is in the future');
+    return p.taken + ' · ' + (age >= 0 ? formatAge(age) + ' before submit' : 'future date');
+  }
+  var fileAge = Number(p.lastModifiedAgeMinutes);
+  var parts = [];
+  if (p.lastModifiedAgeMinutes !== null && p.lastModifiedAgeMinutes !== undefined && isFinite(fileAge)) {
+    var created = p.lastModified ? new Date(p.lastModified) : null;
+    if (created && !isNaN(created.getTime())) {
+      parts.push(Utilities.formatDate(created, 'America/New_York', 'MMM d, yyyy h:mm:ss a'));
+    }
+    parts.push(fileAge >= 0 ? formatAge(fileAge) + ' before submit' : 'future date');
+    if (fileAge > maxAgeMinutes) flags.push(label + ': photo dated ' + formatAge(fileAge) + ' before submission');
+  } else {
+    parts.push('No date available');
+  }
+  if (isPng) parts.push('PNG file');
+  else if (p.hasExif === false) parts.push('no photo metadata');
+  return parts.join(' · ');
+}
+
+// Builds the 9 metadata cells (GPS Location ... Risk Flags) for a
+// check-in or check-out row.
+function vehicleMetaCells(meta) {
+  var flags = [];
+  var device = meta.device || {};
+  var photos = meta.photos || {};
+  var gps = gpsCells(meta, flags);
+  var ipLoc = ipLocationText(meta, flags);
+
+  var labels = { front: 'Front', back: 'Back', driverSide: 'Driver side', passengerSide: 'Passenger side', dashboard: 'Dashboard' };
+  var lines = [], cameras = [];
+  function addPhoto(p, label) {
+    if (!p) return;
+    var camera = [p.make, p.model].filter(function(x) { return x; }).join(' ').trim();
+    if (camera && cameras.indexOf(camera) === -1) cameras.push(camera);
+    lines.push(label + ': ' + photoDateText(p, label, VEHICLE_PHOTO_MAX_AGE_MINUTES, flags));
+  }
+  Object.keys(labels).forEach(function(k) { addPhoto(photos[k], labels[k]); });
+  (Array.isArray(photos.damage) ? photos.damage : []).forEach(function(p, i) { addPhoto(p, 'Damage ' + (i + 1)); });
+  if (cameras.length > 1) flags.push('Photos from different devices');
+
+  return [
+    gps[0],
+    gps[1],
+    safeCell((meta.ip || {}).ip),
+    safeCell(ipLoc),
+    safeCell(lines.join('\n')),
     safeCell(device.summary),
     safeCell(device.timeZone),
     safeCell(device.language),
@@ -257,7 +309,9 @@ function handleVehicleCheckin(data) {
     return saveFile(submissionFolder, img, 'damage-' + (i + 1));
   }).filter(function(u) { return u; });
 
+  var meta = saveMetadataFile(submissionFolder, timestamp, data);
   var sheet = getOrCreateSheet(CHECKIN_SHEET_NAME, CHECKIN_HEADERS);
+  ensureHeaders(sheet, CHECKIN_HEADERS);
   sheet.appendRow([
     timestamp,
     data.fullName,
@@ -268,7 +322,7 @@ function handleVehicleCheckin(data) {
     dashboardUrl,
     damageUrls.length ? damageUrls.join('\n') : 'None',
     submissionFolder.getUrl()
-  ]);
+  ].concat(vehicleMetaCells(meta)));
 
   return jsonResponse({ status: 'ok' });
 }
@@ -286,6 +340,7 @@ function handleCheckout(data) {
   var passengerUrl = saveFile(submissionFolder, data.photoPassenger, 'passenger-side');
   var dashboardUrl = saveFile(submissionFolder, data.photoDashboard, 'dashboard-mileage-fuel');
 
+  var meta = saveMetadataFile(submissionFolder, timestamp, data);
   var sheet = getOrCreateSheet(CHECKOUT_SHEET_NAME, CHECKOUT_HEADERS);
   ensureHeaders(sheet, CHECKOUT_HEADERS);
   sheet.appendRow([
@@ -297,7 +352,7 @@ function handleCheckout(data) {
     passengerUrl,
     submissionFolder.getUrl(),
     dashboardUrl
-  ]);
+  ].concat(vehicleMetaCells(meta)));
 
   return jsonResponse({ status: 'ok' });
 }
