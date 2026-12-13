@@ -99,6 +99,7 @@ function doGet(e) {
   if (p.action === 'resolve') return jsonResponse(resolveMapsLink(p.url));
 
   var sheet = getOrCreateSheet(FLEET_SHEET_NAME, FLEET_HEADERS);
+  ensureHeaders(sheet, FLEET_HEADERS);
   var values = sheet.getDataRange().getValues();
   var fleet = [];
   for (var r = 1; r < values.length; r++) {
