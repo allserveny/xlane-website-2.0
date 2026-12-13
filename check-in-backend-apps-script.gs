@@ -87,10 +87,12 @@ var TEAM_SHEET_NAME = 'Team';
 var TEAM_HEADERS = ['Name', 'PIN'];
 var TEAM_MEMBERS = ['Giovanni Naranjo', 'Karina Zhuang'];
 var FLEET_SHEET_NAME = 'Fleet';
-var FLEET_HEADERS = ['Car', 'Plate', 'Active'];
+var FLEET_HEADERS = ['Car', 'Plate', 'Active', 'Photo'];
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  // Public: the renter's check-in page shows the car's Fleet photo by plate.
+  if (p.action === 'carPhoto') return jsonResponse(fleetPhoto(p.plate, p.i));
   if (p.action !== 'fleet' && p.action !== 'resolve') return jsonResponse({ status: 'ok' });
   var auth = checkTeamPin(p.pin);
   if (auth.status !== 'ok') return jsonResponse(auth);
@@ -103,10 +105,53 @@ function doGet(e) {
     var car = String(values[r][0] || '').trim(), plate = String(values[r][1] || '').replace(/\s+/g, '').toUpperCase();
     var active = String(values[r][2] || '').trim().toLowerCase();
     if (!car || !plate || active === 'no') continue;
-    fleet.push({ car: car, plate: plate });
+    fleet.push({ car: car, plate: plate, photos: driveIdsFromCell(values[r][3]).length });
   }
   fleet.sort(function(a, b) { return a.car.localeCompare(b.car) || a.plate.localeCompare(b.plate); });
   return jsonResponse({ status: 'ok', member: auth.member, fleet: fleet });
+}
+
+// Fleet tab "Photo" column: Google Drive links to photos of that car, one
+// per line (first = main photo; front three-quarter works best, then side,
+// back, interior). Returns photo number i as a phone-sized data URL plus
+// the total count; each photo is cached for 6 hours.
+function driveIdsFromCell(cell) {
+  var ids = [], re = /(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/g, m;
+  while ((m = re.exec(String(cell || ''))) && ids.length < 8) { if (ids.indexOf(m[1]) === -1) ids.push(m[1]); }
+  return ids;
+}
+function fleetPhoto(plate, index) {
+  plate = String(plate || '').replace(/\s+/g, '').toUpperCase();
+  var i = Math.max(0, Math.min(7, parseInt(index, 10) || 0));
+  if (!/^[A-Z0-9-]{2,10}$/.test(plate)) return { status: 'none' };
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('fleet_photo_' + plate + '_' + i);
+  if (cached) { try { return JSON.parse(cached); } catch (e) {} }
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FLEET_SHEET_NAME);
+  if (!sheet) return { status: 'none' };
+  var values = sheet.getDataRange().getValues();
+  var head = values[0].map(function(h) { return String(h).trim(); });
+  var plateCol = head.indexOf('Plate'), photoCol = head.indexOf('Photo');
+  if (plateCol < 0 || photoCol < 0) return { status: 'none' };
+  for (var r = 1; r < values.length; r++) {
+    if (String(values[r][plateCol] || '').replace(/\s+/g, '').toUpperCase() !== plate) continue;
+    var ids = driveIdsFromCell(values[r][photoCol]);
+    if (!ids[i]) return { status: 'none', count: ids.length };
+    var blob = null;
+    try {
+      // A ~1200px wide copy keeps the page fast on phones.
+      var res = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + ids[i] + '&sz=w1200', {
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+      });
+      if (res.getResponseCode() === 200 && /^image\//.test(String(res.getHeaders()['Content-Type'] || ''))) blob = res.getBlob();
+    } catch (e1) {}
+    if (!blob) { try { blob = DriveApp.getFileById(ids[i]).getBlob(); } catch (e2) { return { status: 'none', count: ids.length }; } }
+    var out = { status: 'ok', count: ids.length, image: 'data:' + (blob.getContentType() || 'image/jpeg') + ';base64,' + Utilities.base64Encode(blob.getBytes()) };
+    var json = JSON.stringify(out);
+    if (json.length < 95000) { try { cache.put('fleet_photo_' + plate + '_' + i, json, 21600); } catch (e3) {} }
+    return out;
+  }
+  return { status: 'none' };
 }
 
 // After 10 wrong PINs in 10 minutes, all sign-ins pause for 10 minutes.

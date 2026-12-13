@@ -167,6 +167,42 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .co-checklist label:has(input:checked) { border-color: rgba(23,122,122,0.45); background: #F0F7F7; }
   /* Guided pickup */
   .ck-car { background: var(--navy-spot, #0A1628); color: #fff; border-radius: 16px; padding: 18px 18px 16px; margin-bottom: 28px; }
+  /* Personal link: full-width car gallery at the top */
+  .ck-hero2 { background: #fff; }
+  .ck-gal { position: relative; background: var(--navy-spot, #0A1628); }
+  .ck-gal-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .ck-gal-track::-webkit-scrollbar { display: none; }
+  .ck-slide { flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: 4 / 3; position: relative; border: 0; padding: 0; background: none; cursor: zoom-in; }
+  .ck-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ck-slide.loading { cursor: default; background: linear-gradient(110deg, #12284A 30%, #1A3A66 50%, #12284A 70%); background-size: 200% 100%; animation: ckShimmer 1.4s linear infinite; }
+  .ck-slide.loading .xi { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; color: rgba(143,220,220,0.5); }
+  @keyframes ckShimmer { to { background-position: -200% 0; } }
+  .ck-gal-count { position: absolute; top: 12px; right: 12px; background: rgba(10,22,40,0.62); color: #fff; font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .ck-gal-dots { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+  .ck-gal-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.5); transition: all 0.2s; }
+  .ck-gal-dots span.on { background: #fff; width: 20px; border-radius: 4px; }
+  .ck-gal-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.9); color: #0A1628; font-size: 1.3rem; cursor: pointer; display: none; box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
+  .ck-gal-arrow.prev { left: 14px; } .ck-gal-arrow.next { right: 14px; }
+  @media (hover: hover) and (pointer: fine) { .ck-gal.multi .ck-gal-arrow { display: block; } }
+  .ck-info { max-width: 760px; margin: 0 auto; padding: 22px 5% 6px; }
+  .ck-info .ck-car-kicker { color: #177A7A; }
+  .ck-info h1 { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.7rem; line-height: 1.2; color: #0A1628; margin: 2px 0 8px; }
+  .ck-info .ck-plate { margin-top: 0; }
+  .ck-info-greet { color: var(--text-body); font-size: 0.95rem; line-height: 1.6; margin-top: 12px; }
+  .ck-info-loc { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.92rem; line-height: 1.45; color: #0A1628; }
+  .ck-info-loc .xi { width: 18px; height: 18px; color: #177A7A; flex-shrink: 0; margin-top: 1px; }
+  .ck-info .co-zone-dir { background: #3DBFBF; border: 0; color: #0A1628; }
+  .ck-info .co-zone-dir .xi { color: #0A1628; }
+  body.ck-personal .ci-hero, body.ck-personal #ckCar { display: none !important; }
+  body.ck-personal .ci-wrap { margin-top: 18px; }
+  @media (min-width: 761px) {
+    .ck-hero2 { max-width: 760px; margin: 0 auto; padding: 24px 5% 0; }
+    .ck-gal { border-radius: 20px; overflow: hidden; }
+    .ck-slide { aspect-ratio: 16 / 9; }
+    .ck-info { padding: 22px 0 6px; }
+  }
+  .ck-photo-full { position: fixed; inset: 0; z-index: 9999; background: rgba(10,22,40,0.95); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+  .ck-photo-full img { max-width: 100%; max-height: 100%; border-radius: 12px; }
   .ck-car-top { display: flex; align-items: center; gap: 14px; }
   .ck-car-ico { width: 48px; height: 48px; border-radius: 13px; background: rgba(61,191,191,0.14); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .ck-car-ico .xi { width: 26px; height: 26px; color: #3DBFBF; }
@@ -188,7 +224,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .ck-keys .xi { width: 20px; height: 20px; color: #177A7A; flex-shrink: 0; margin-top: 1px; }
   .ck-locked { margin-top: 28px; border: 1px dashed var(--border); border-radius: 14px; padding: 18px; text-align: center; color: var(--text-muted); font-size: 0.86rem; line-height: 1.5; }
   .ck-locked .xi { width: 22px; height: 22px; display: block; margin: 0 auto 6px; color: #8796A8; }
-  #afterUnlock[hidden], .ck-car[hidden], .ck-car [hidden], .ck-verify-link[hidden] { display: none; }
+  #afterUnlock[hidden], .ck-car[hidden], .ck-car [hidden], .ck-verify-link[hidden], .ck-hero2[hidden], .ck-hero2 [hidden] { display: none !important; }
   .ck-unlock.sent { border: 0; padding: 0; background: none; }
   .ck-unlock-sent a { color: #177A7A; font-weight: 700; }
   .co-skip { display: inline-block; margin-top: 14px; font-size: 0.82rem; color: var(--text-muted); text-decoration: underline; }
@@ -220,6 +256,24 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 </nav>
 
 <div class="page">
+  <section class="ck-hero2" id="ckHero2" hidden>
+    <div class="ck-gal" id="ckGal" hidden>
+      <div class="ck-gal-track" id="ckGalTrack"></div>
+      <span class="ck-gal-count" id="ckGalCount" hidden></span>
+      <div class="ck-gal-dots" id="ckGalDots"></div>
+      <button type="button" class="ck-gal-arrow prev" aria-label="Previous photo">‹</button>
+      <button type="button" class="ck-gal-arrow next" aria-label="Next photo">›</button>
+    </div>
+    <div class="ck-info">
+      <div class="ck-car-kicker">Your car</div>
+      <h1 id="ckInfoName"></h1>
+      <span class="ck-plate" id="ckInfoPlate" hidden></span>
+      <p class="ck-info-greet" id="ckInfoGreet"></p>
+      <div class="ck-info-loc" id="ckInfoLoc" hidden><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span id="ckInfoLocText"></span></div>
+      <a class="co-zone-dir" id="ckInfoDir" href="#" target="_blank" rel="noopener" hidden><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Directions to your car</a>
+    </div>
+  </section>
+
   <div class="ci-hero">
     <h1>Check-In</h1>
     <p id="ciGreeting">Find your car, take the outside photos, and we'll unlock it for you. It takes about 3 minutes.</p>
@@ -457,7 +511,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     if (!/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/.test(pin)) pin = '';
     var map = (q.get('map') || '').trim().slice(0, 300);
     if (!/^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com\/maps|maps\.google\.com\/)/i.test(map)) map = '';
-    return { name: g('name'), car: g('car'), plate: g('plate').toUpperCase(), loc: g('loc'), pin: pin, map: map, time: g('time') };
+    return { name: g('name'), car: g('car'), plate: g('plate').toUpperCase(), loc: g('loc'), pin: pin, map: map, time: g('time'), photos: parseInt(g('ph'), 10) || 0 };
   })();
   (function () {
     var first = CK.name ? CK.name.split(/\s+/)[0] : '';
@@ -476,6 +530,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       var dest = CK.pin || (!CK.map && CK.loc ? CK.loc.replace(/^Near /, '') + ', NY' : '');
       var dirHref = dest ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest) : CK.map;
       if (dirHref) { var d = document.getElementById('ckDir'); d.href = dirHref; d.hidden = false; }
+      buildPersonalHero();
     }
     if (CK.time) {
       var r = document.getElementById('ckReturnRule');
@@ -487,6 +542,79 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       t.insertBefore(document.createTextNode((++n) + '. '), t.firstChild);
     });
   })();
+
+  // ── Personal link: full-width gallery of the car's Fleet photos at the top,
+  // then the car, plate, greeting and directions. ──
+  function buildPersonalHero() {
+    document.body.classList.add('ck-personal');
+    document.getElementById('ckHero2').hidden = false;
+    document.getElementById('ckInfoName').textContent = CK.car || 'Your XLane car';
+    if (CK.plate) { var pl = document.getElementById('ckInfoPlate'); pl.textContent = CK.plate; pl.hidden = false; }
+    var first = CK.name ? CK.name.split(/\s+/)[0] : '';
+    document.getElementById('ckInfoGreet').textContent = (first ? 'Hi ' + first + '! ' : '') +
+      "Find your car, take the outside photos, and we'll unlock it for you." + (CK.time ? ' Due back ' + CK.time + '.' : '');
+    if (CK.loc) { document.getElementById('ckInfoLocText').textContent = CK.loc; document.getElementById('ckInfoLoc').hidden = false; }
+    var dir = document.getElementById('ckDir');
+    if (!dir.hidden) { var d2 = document.getElementById('ckInfoDir'); d2.href = dir.href; d2.hidden = false; }
+    if (!CK.plate) return;
+
+    var gal = document.getElementById('ckGal'), track = document.getElementById('ckGalTrack');
+    var expected = Math.max(0, Math.min(8, CK.photos || 0));
+    var slides = [];
+    function slide(i) {
+      if (slides[i]) return slides[i];
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ck-slide loading'; b.setAttribute('aria-label', 'Car photo ' + (i + 1));
+      b.innerHTML = '<svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>';
+      b.addEventListener('click', function () {
+        var img = b.querySelector('img'); if (!img) return;
+        var o = document.createElement('div'); o.className = 'ck-photo-full'; o.innerHTML = '<img alt="Your car">';
+        o.querySelector('img').src = img.src; o.addEventListener('click', function () { o.remove(); });
+        document.body.appendChild(o);
+      });
+      track.appendChild(b); slides[i] = b; return b;
+    }
+    function setCount(n) {
+      for (var i = 0; i < n; i++) slide(i);
+      gal.classList.toggle('multi', n > 1);
+      var dots = document.getElementById('ckGalDots');
+      dots.innerHTML = n > 1 ? new Array(n + 1).join('<span></span>') : '';
+      document.getElementById('ckGalCount').hidden = n < 2;
+      update();
+    }
+    function update() {
+      var n = slides.length, i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      document.getElementById('ckGalCount').textContent = (i + 1) + ' / ' + n;
+      document.querySelectorAll('#ckGalDots span').forEach(function (d, k) { d.classList.toggle('on', k === i); });
+    }
+    track.addEventListener('scroll', function () { requestAnimationFrame(update); }, { passive: true });
+    gal.querySelector('.prev').addEventListener('click', function () { track.scrollBy({ left: -track.clientWidth, behavior: 'smooth' }); });
+    gal.querySelector('.next').addEventListener('click', function () { track.scrollBy({ left: track.clientWidth, behavior: 'smooth' }); });
+    function put(i, src) {
+      var b = slide(i); b.classList.remove('loading');
+      b.innerHTML = '<img alt="Your car, photo ' + (i + 1) + '">'; b.querySelector('img').src = src;
+    }
+    function load(i) {
+      return fetch(SUBMIT_URL + '?action=carPhoto&plate=' + encodeURIComponent(CK.plate) + '&i=' + i)
+        .then(function (r) { return r.json(); });
+    }
+    if (expected) { gal.hidden = false; setCount(expected); }
+    // Runs once the page script has finished (SUBMIT_URL is set further down).
+    setTimeout(function () {
+      load(0).then(function (d) {
+        if (!d || d.status !== 'ok' || !/^data:image\//.test(d.image || '')) { gal.hidden = true; return; }
+        gal.hidden = false;
+        if (slides.length !== d.count) { track.innerHTML = ''; slides = []; setCount(d.count); }
+        put(0, d.image);
+        for (var i = 1; i < d.count; i++) (function (k) {
+          load(k).then(function (x) {
+            if (x && x.status === 'ok' && /^data:image\//.test(x.image || '')) put(k, x.image);
+            else if (slides[k]) { slides[k].remove(); slides.splice(k, 1); setCount(slides.length); }
+          }).catch(function () {});
+        })(i);
+      }).catch(function () { gal.hidden = true; });
+    }, 0);
+  }
 
   // ── Unlock: available once the name, the 4 outside photos and the selfie
   // are in. Tapping it uploads the selfie and outside photos FIRST; only

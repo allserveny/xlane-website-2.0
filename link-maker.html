@@ -306,6 +306,7 @@
     q.set('name', name);
     if (mode === 'pickup') {
       q.set('car', c.car); q.set('plate', c.plate);
+      if (c.photos) q.set('ph', String(c.photos));
       if (loc) q.set('loc', loc);
       if (pinTxt) q.set('pin', pinTxt); else q.set('map', spot.url);
       q.set('time', when);
