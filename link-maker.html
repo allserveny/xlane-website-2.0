@@ -210,11 +210,10 @@
   }
   $('car').addEventListener('change', function () { $('manualCar').hidden = this.value !== 'other'; render(); });
 
-  // ── Return time: business hours only (Mon–Sun, 9:30am–8pm) ──
+  // ── Return time: business hours only (Mon–Sun, 9am–8pm) ──
   (function () {
     var opts = [];
     for (var h = 9; h <= 20; h++) for (var m = 0; m < 60; m += 30) {
-      if (h === 9 && m === 0) continue;
       if (h === 20 && m > 0) break;
       var hh = h % 12 || 12, ap = h < 12 ? 'am' : 'pm';
       opts.push('<option value="' + h + ':' + m + '">' + hh + (m ? ':30' : '') + ap + '</option>');
