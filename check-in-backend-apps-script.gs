@@ -112,13 +112,34 @@ function doGet(e) {
   return jsonResponse({ status: 'ok', member: auth.member, fleet: fleet });
 }
 
-// Fleet tab "Photo" column: Google Drive links to photos of that car, one
+// Fleet tab "Photo" column: a Google Drive folder link, or links to photos of that car, one
 // per line (first = main photo; front three-quarter works best, then side,
 // back, interior). Returns photo number i as a phone-sized data URL plus
 // the total count; each photo is cached for 6 hours.
+// The cell can hold a Drive folder link (every photo in the folder, in
+// file-name order) or photo links, one per line.
 function driveIdsFromCell(cell) {
+  var text = String(cell || '');
+  var folder = text.match(/\/folders\/([A-Za-z0-9_-]{10,})/);
+  if (folder) {
+    var cache = CacheService.getScriptCache(), key = 'fleet_folder_' + folder[1];
+    var cached = cache.get(key);
+    if (cached) { try { return JSON.parse(cached); } catch (e) {} }
+    var files = [];
+    try {
+      var it = DriveApp.getFolderById(folder[1]).getFiles();
+      while (it.hasNext()) {
+        var f = it.next();
+        if (/^image\//.test(f.getMimeType())) files.push({ id: f.getId(), name: f.getName() });
+      }
+    } catch (e2) { return []; }
+    files.sort(function(a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
+    var fromFolder = files.slice(0, 8).map(function(f) { return f.id; });
+    try { cache.put(key, JSON.stringify(fromFolder), 21600); } catch (e3) {}
+    return fromFolder;
+  }
   var ids = [], re = /(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/g, m;
-  while ((m = re.exec(String(cell || ''))) && ids.length < 8) { if (ids.indexOf(m[1]) === -1) ids.push(m[1]); }
+  while ((m = re.exec(text)) && ids.length < 8) { if (ids.indexOf(m[1]) === -1) ids.push(m[1]); }
   return ids;
 }
 function fleetPhoto(plate, index) {
