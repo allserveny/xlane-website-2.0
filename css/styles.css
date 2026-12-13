@@ -1533,3 +1533,19 @@ nav { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0
 #checkinSuccess p { margin-bottom: 14px; max-width: 460px; }
 #checkinSuccess p:last-of-type { margin-bottom: 28px; }
 #checkinSuccess .vs-pay { background: #F0F7F7; border: 1px solid rgba(23,122,122,0.25); color: #0A1628; border-radius: 12px; padding: 12px 16px; font-size: 0.92rem; line-height: 1.55; }
+
+/* ── Button consistency (Dec 2026) ──
+   One corner radius for every button, and the navy button uses the same
+   navy spotlight gradient as the fleet "Check Availability" buttons. */
+.btn-primary, .btn-outline, .btn-outline-navy, .btn-navy, .acc-btn-outline { border-radius: 12px; }
+.btn-navy {
+  background: radial-gradient(120% 160% at 50% 0%, #1A3A66 0%, #0A1628 80%);
+  box-shadow: 0 8px 20px rgba(10,22,40,0.16);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-navy:hover {
+  background: radial-gradient(120% 160% at 50% 0%, #1A3A66 0%, #0A1628 80%);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(10,22,40,0.22);
+}
+.btn-navy:focus-visible, .btn-outline-navy:focus-visible { outline: 2px solid #3DBFBF; outline-offset: 2px; }
