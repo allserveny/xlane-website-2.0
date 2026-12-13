@@ -43,8 +43,10 @@ var CHECKIN_HEADERS = [
   'Dashboard (Mileage & Fuel)', 'Damage Close-Ups', 'Folder Link',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
   'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID',
-  'Car', 'Unlock Requested', 'Pickup Selfie'
+  'Car', 'Unlock Requested', 'Pickup Selfie', 'Status', 'Completed At'
 ];
+var CHECKIN_STATUS_WAITING = 'Unlock requested: waiting for dashboard photo';
+var CHECKIN_STATUS_DONE = 'Complete';
 
 var CHECKOUT_FOLDER_NAME = 'XLane Check-Out Photos';
 var CHECKOUT_SHEET_NAME = 'Check-Outs';
@@ -540,7 +542,7 @@ function handleVehicleCheckin(data) {
   var meta = saveMetadataFile(submissionFolder, timestamp, data);
   var sheet = getOrCreateSheet(CHECKIN_SHEET_NAME, CHECKIN_HEADERS);
   ensureHeaders(sheet, CHECKIN_HEADERS);
-  sheet.appendRow([
+  var row = [
     timestamp,
     data.fullName,
     frontUrl,
@@ -553,8 +555,23 @@ function handleVehicleCheckin(data) {
   ].concat(vehicleMetaCells(meta, data.fullName)).concat([
     safeCell(data.car),
     data.unlockRequestedAt && !isNaN(new Date(data.unlockRequestedAt)) ? new Date(data.unlockRequestedAt) : '',
-    selfieUrl
-  ]));
+    selfieUrl,
+    CHECKIN_STATUS_DONE,
+    timestamp
+  ]);
+
+  // The row was already written at unlock time: fill in the rest of it,
+  // keeping its original timestamp and unlock time.
+  var existing = findRowByFolderUrl(sheet, submissionFolder.getUrl());
+  if (existing) {
+    var current = sheet.getRange(existing, 1, 1, CHECKIN_HEADERS.length).getValues()[0];
+    row[0] = current[0] || timestamp;
+    var unlockCol = CHECKIN_HEADERS.indexOf('Unlock Requested');
+    if (current[unlockCol]) row[unlockCol] = current[unlockCol];
+    sheet.getRange(existing, 1, 1, row.length).setValues([row]);
+  } else {
+    sheet.appendRow(row);
+  }
 
   return jsonResponse({ status: 'ok' });
 }
@@ -674,13 +691,38 @@ function handleUnlockRequest(data) {
   var folder = null, selfieBlob = null;
   if (data.photoSelfie) {
     folder = getOrCreateFolder(CHECKIN_FOLDER_NAME).createFolder((name || 'Renter') + ' — ' + now.toISOString());
-    saveFile(folder, data.photoSelfie, 'pickup-selfie');
-    saveFile(folder, data.photoFront, 'front');
-    saveFile(folder, data.photoBack, 'back');
-    saveFile(folder, data.photoDriver, 'driver-side');
-    saveFile(folder, data.photoPassenger, 'passenger-side');
-    saveMetadataFile(folder, now, { fullName: name, formType: 'unlockRequest', meta: data.meta }, 'metadata-unlock.json');
+    var urls = {
+      selfie: saveFile(folder, data.photoSelfie, 'pickup-selfie'),
+      front: saveFile(folder, data.photoFront, 'front'),
+      back: saveFile(folder, data.photoBack, 'back'),
+      driver: saveFile(folder, data.photoDriver, 'driver-side'),
+      passenger: saveFile(folder, data.photoPassenger, 'passenger-side')
+    };
+    var unlockMeta = saveMetadataFile(folder, now, { fullName: name, formType: 'unlockRequest', meta: data.meta }, 'metadata-unlock.json');
     selfieBlob = blobFromDataUrl(data.photoSelfie, 'pickup-selfie');
+    // Write the Check-Ins row now (selfie, outside photos, metadata); the
+    // dashboard and damage photos fill in when the renter finishes.
+    try {
+      var sheet = getOrCreateSheet(CHECKIN_SHEET_NAME, CHECKIN_HEADERS);
+      ensureHeaders(sheet, CHECKIN_HEADERS);
+      sheet.appendRow([
+        now,
+        name,
+        urls.front,
+        urls.back,
+        urls.driver,
+        urls.passenger,
+        'Pending',
+        'Pending',
+        folder.getUrl()
+      ].concat(vehicleMetaCells(unlockMeta || {}, name)).concat([
+        safeCell(car),
+        now,
+        urls.selfie,
+        CHECKIN_STATUS_WAITING,
+        ''
+      ]));
+    } catch (rowErr) {}
   }
 
   // Latest verification under the same name (last 30 days).
@@ -750,6 +792,18 @@ function handleUnlockRequest(data) {
     return jsonResponse({ status: 'ok', folderId: folder.getId(), warning: 'Email failed' });
   }
   return jsonResponse({ status: 'ok', folderId: folder ? folder.getId() : '' });
+}
+
+// Row number (1-based) in the sheet whose Folder Link matches, or 0.
+function findRowByFolderUrl(sheet, url) {
+  var col = CHECKIN_HEADERS.indexOf('Folder Link') + 1;
+  var last = sheet.getLastRow();
+  if (!col || last < 2 || !url) return 0;
+  var values = sheet.getRange(2, col, last - 1, 1).getValues();
+  for (var i = values.length - 1; i >= 0; i--) {
+    if (String(values[i][0]) === url) return i + 2;
+  }
+  return 0;
 }
 
 // Returns the pickup folder created at unlock time, only if it really is a
