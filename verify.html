@@ -79,6 +79,11 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .ci-upload-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; }
   .ci-upload-filename { font-size: 0.78rem; color: #1a6644; font-weight: 600; margin-top: 6px; word-break: break-all; }
   .ci-upload-thumb { max-height: 90px; border-radius: 6px; margin-top: 10px; display: none; }
+  .ci-camera-note { margin: 0 0 22px; padding: 12px 14px; border-radius: 10px; background: #F0F7F7; border: 1px solid rgba(23,122,122,0.3); font-size: 0.86rem; color: #0A1628; line-height: 1.5; }
+  .ci-desktop-only { display: none; }
+  @media (hover: hover) and (pointer: fine) { .ci-desktop-only { display: inline; } }
+  .ci-photo-err { font-size: 0.8rem; color: #8a3320; font-weight: 600; margin-top: 8px; }
+  .ci-upload.bad { border-color: #d9826b; background: #FDF0EC; }
   .ci-cam-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 22px; padding: 12px; border-radius: 10px; border: 1.5px solid var(--navy); color: var(--navy); font-weight: 600; font-size: 0.88rem; cursor: pointer; background: #fff; }
   .ci-cam-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ci-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -131,36 +136,34 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           <input type="text" id="fullName" name="fullName" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="As it appears on your driver's license" required>
         </div>
 
+        <div class="ci-camera-note">Photos must be taken with your phone's camera right now. Saved or older photos can't be used. <span class="ci-desktop-only">On a computer? Open this page on your phone instead.</span></div>
+
         <div class="ci-section-title">2. Identity Verification Selfie</div>
         <p class="ci-hint">Take a clear selfie of yourself holding your driver's license next to your face. Make sure your face is visible and the license text is sharp and readable (no glare or blur).</p>
         <label class="ci-upload" id="selfieUpload">
-          <input type="file" id="selfiePhoto" name="selfiePhoto" accept="image/*" onchange="handleFile(this,'selfieUpload')">
+          <input type="file" id="selfiePhoto" name="selfiePhoto" accept="image/*" capture="user" onchange="handleFile(this,'selfieUpload')">
           <div class="ci-upload-icon"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/> <path d="M17 3h2a2 2 0 0 1 2 2v2"/> <path d="M21 17v2a2 2 0 0 1-2 2h-2"/> <path d="M7 21H5a2 2 0 0 1-2-2v-2"/> <path d="M8 14s1.5 2 4 2 4-2 4-2"/> <path d="M9 9h.01"/> <path d="M15 9h.01"/></svg></div>
-          <div class="ci-upload-label">Upload Selfie with License</div>
-          <div class="ci-upload-sub">Tap to choose a photo</div>
+          <div class="ci-upload-label">Take Selfie with License</div>
+          <div class="ci-upload-sub">Opens your front camera</div>
           <div class="ci-upload-filename"></div>
           <img class="ci-upload-thumb">
         </label>
-        <label class="ci-cam-btn">
-          <input type="file" id="selfieCam" accept="image/*" capture="user" onchange="useSelfieCam(this)">
-          <svg class="xi-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/> <circle cx="12" cy="13" r="3"/></svg>Take a selfie now (front camera)
-        </label>
 
         <div class="ci-section-title">3. Payment Card Photos</div>
-        <p class="ci-hint">Upload clear photos of the front and back of the debit or credit card used to make this reservation. <strong>Please cover the card number except the last 4 digits, and cover the 3-digit security code (CVV) on the back.</strong> Your name and the last 4 digits should stay visible.</p>
+        <p class="ci-hint">Take clear photos of the front and back of the debit or credit card used to make this reservation. <strong>Please cover the card number except the last 4 digits, and cover the 3-digit security code (CVV) on the back.</strong> Your name and the last 4 digits should stay visible.</p>
         <div class="ci-card-grid">
           <label class="ci-upload" id="cardFrontUpload">
-            <input type="file" id="cardFront" name="cardFront" accept="image/*" required onchange="handleFile(this,'cardFrontUpload')">
+            <input type="file" id="cardFront" name="cardFront" accept="image/*" capture="environment" required onchange="handleFile(this,'cardFrontUpload')">
             <div class="ci-upload-icon"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/> <line x1="2" x2="22" y1="10" y2="10"/> <path d="M6 14h2"/></svg></div>
-            <div class="ci-upload-label">Card — Front</div>
+            <div class="ci-upload-label">Take Photo: Card Front</div>
             <div class="ci-upload-sub">Cover all but the last 4 digits</div>
             <div class="ci-upload-filename"></div>
             <img class="ci-upload-thumb">
           </label>
           <label class="ci-upload" id="cardBackUpload">
-            <input type="file" id="cardBack" name="cardBack" accept="image/*" required onchange="handleFile(this,'cardBackUpload')">
+            <input type="file" id="cardBack" name="cardBack" accept="image/*" capture="environment" required onchange="handleFile(this,'cardBackUpload')">
             <div class="ci-upload-icon"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/> <line x1="2" x2="22" y1="10" y2="10"/> <path d="M6 14h2"/></svg></div>
-            <div class="ci-upload-label">Card — Back</div>
+            <div class="ci-upload-label">Take Photo: Card Back</div>
             <div class="ci-upload-sub">Cover the security code (CVV)</div>
             <div class="ci-upload-filename"></div>
             <img class="ci-upload-thumb">
@@ -247,26 +250,40 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 <script src="js/script.js"></script>
 <script src="js/risk-signals.js"></script>
 <script>
-  function useSelfieCam(camInput) {
-    var file = camInput.files && camInput.files[0];
-    if (!file) return;
-    var main = document.getElementById('selfiePhoto');
-    try { var dt = new DataTransfer(); dt.items.add(file); main.files = dt.files; } catch (e) {}
-    handleFile(camInput, 'selfieUpload');
-  }
   function getSelfieFile() {
-    var a = document.getElementById('selfiePhoto').files[0];
-    var b = document.getElementById('selfieCam').files[0];
-    return b && (!a || a === b || a.name === b.name) ? b : (a || b);
+    return document.getElementById('selfiePhoto').files[0];
   }
 
+  // Only photos taken just now are accepted: a camera photo is stamped with
+  // the current time, while a saved photo from the library carries its
+  // original (older) time.
+  var MAX_PHOTO_AGE_MS = 10 * 60 * 1000;
   function handleFile(input, boxId) {
     const box = document.getElementById(boxId);
     const file = input.files && input.files[0];
     if (!file) return;
+    var lbl = box.querySelector('.ci-upload-label');
+    if (!box.dataset.label) box.dataset.label = lbl.textContent;
+    var err = box.querySelector('.ci-photo-err');
+    if (err) err.remove();
+    box.classList.remove('bad');
+    if (file.lastModified && Date.now() - file.lastModified > MAX_PHOTO_AGE_MS) {
+      input.value = '';
+      box.classList.remove('has-file');
+      box.classList.add('bad');
+      box.querySelector('.ci-upload-filename').textContent = '';
+      lbl.textContent = box.dataset.label;
+      var thumbOld = box.querySelector('.ci-upload-thumb');
+      thumbOld.removeAttribute('src'); thumbOld.style.display = 'none';
+      var msg = document.createElement('div');
+      msg.className = 'ci-photo-err';
+      msg.textContent = 'That photo is too old. Please take a new photo with your camera.';
+      box.appendChild(msg);
+      return;
+    }
     box.classList.add('has-file');
-    box.querySelector('.ci-upload-filename').textContent = file.name;
-    box.querySelector('.ci-upload-label').textContent = 'Photo Selected ✓';
+    box.querySelector('.ci-upload-filename').textContent = '';
+    box.querySelector('.ci-upload-label').textContent = 'Photo taken ✓';
     const reader = new FileReader();
     reader.onload = function(e) {
       const thumb = box.querySelector('.ci-upload-thumb');
