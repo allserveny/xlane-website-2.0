@@ -79,6 +79,19 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .ci-upload-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; }
   .ci-upload-filename { font-size: 0.78rem; color: #1a6644; font-weight: 600; margin-top: 6px; word-break: break-all; }
   .ci-upload-thumb { max-height: 90px; border-radius: 6px; margin-top: 10px; display: none; }
+  .vh-pay { color: #fff; font-weight: 600; }
+  .vh-need { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; margin: 20px auto 0; padding: 0; }
+  .vh-need li { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 0.86rem; font-weight: 600; line-height: 1.3; }
+  .vh-need li em { font-style: normal; font-weight: 400; color: var(--steel); }
+  .vh-need .xi { width: 16px; height: 16px; color: #3DBFBF; flex-shrink: 0; }
+  .ci-hero p.vh-when { margin-top: 18px; font-size: 0.86rem; }
+  @media (max-width: 600px) {
+    .ci-hero { padding: 44px 6% 64px; }
+    .ci-hero h1 { font-size: 1.85rem; }
+    .ci-hero p { font-size: 0.95rem; line-height: 1.6; }
+    .vh-need { margin-top: 16px; flex-direction: column; align-items: stretch; max-width: 340px; }
+    .vh-need li { border-radius: 12px; text-align: left; }
+  }
   .ci-camera-note { margin: 0 0 22px; padding: 12px 14px; border-radius: 10px; background: #F0F7F7; border: 1px solid rgba(23,122,122,0.3); font-size: 0.86rem; color: #0A1628; line-height: 1.5; }
   .ci-desktop-only { display: none; }
   @media (hover: hover) and (pointer: fine) { .ci-desktop-only { display: inline; } }
@@ -121,7 +134,13 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 <div class="page">
   <div class="ci-hero">
     <h1>Renter Verification</h1>
-    <p>We text you this link right after your reservation is approved. Complete it before pickup: it's required for both contactless and in-person pickup and takes about 2 minutes. Have your driver's license and the card used for booking ready.</p>
+    <p>It takes about 2 minutes: a selfie with your license, then photos of your card. <strong class="vh-pay">Your card is charged only after we approve it.</strong></p>
+    <ul class="vh-need" aria-label="What you'll need">
+      <li><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Your phone <em>(you'll take a few quick photos)</em></span></li>
+      <li><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Your driver's license</span></li>
+      <li><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>The physical card you booked with</span></li>
+    </ul>
+    <p class="vh-when">Complete it as soon as you get this link so we can confirm your pickup.</p>
   </div>
 
   <div class="ci-wrap">
@@ -136,7 +155,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           <input type="text" id="fullName" name="fullName" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="As it appears on your driver's license" required>
         </div>
 
-        <div class="ci-camera-note">Photos must be taken with your phone's camera right now. Saved or older photos can't be used. <span class="ci-desktop-only">On a computer? Open this page on your phone instead.</span></div>
+        <div class="ci-camera-note">Use your phone's camera to take the photos. <span class="ci-desktop-only">On a computer? Open this page on your phone instead.</span></div>
 
         <div class="ci-section-title">2. Identity Verification Selfie</div>
         <p class="ci-hint">Take a clear selfie of yourself holding your driver's license next to your face. Make sure your face is visible and the license text is sharp and readable (no glare or blur).</p>
