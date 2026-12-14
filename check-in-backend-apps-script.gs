@@ -40,10 +40,11 @@ var CHECKIN_FOLDER_NAME = 'XLane Vehicle Check-In Photos';
 var CHECKIN_SHEET_NAME = 'Check-Ins';
 var CHECKIN_HEADERS = [
   'Timestamp', 'Full Name', 'Front', 'Back', 'Driver Side', 'Passenger Side',
-  'Dashboard (Mileage & Fuel)', 'Damage Close-Ups', 'Folder Link',
+  'Dashboard (Mileage & Fuel)', 'Extra Photos', 'Folder Link',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
   'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID',
-  'Car', 'Unlock Requested', 'Pickup Selfie', 'Status', 'Completed At'
+  'Car', 'Unlock Requested', 'Pickup Selfie', 'Status', 'Completed At',
+  'Interior Front', 'Interior Back'
 ];
 var CHECKIN_STATUS_WAITING = 'Unlock requested: waiting for dashboard photo';
 var CHECKIN_STATUS_DONE = 'Complete';
@@ -55,7 +56,7 @@ var CHECKOUT_HEADERS = [
   'Dashboard (Mileage & Fuel)',
   'GPS Location', 'GPS Accuracy (m)', 'IP Address', 'IP Location',
   'Photo Dates', 'Device', 'Time Zone', 'Language', 'Risk Flags', 'Browser ID',
-  'Parking Spot', 'Lock Requested'
+  'Parking Spot', 'Lock Requested', 'Interior Front', 'Interior Back', 'Extra Photos'
 ];
 // Drop-off: the renter's "I've left the car, lock it" alert is emailed here.
 var ADMIN_EMAIL = 'admin@xlanerentals.com';
@@ -626,6 +627,8 @@ function handleVehicleCheckin(data) {
   var passengerUrl = saveFile(submissionFolder, data.photoPassenger, 'passenger-side') || fileUrlByName(submissionFolder, 'passenger-side');
   var selfieUrl = saveFile(submissionFolder, data.photoSelfie, 'pickup-selfie') || fileUrlByName(submissionFolder, 'pickup-selfie');
   var dashboardUrl = saveFile(submissionFolder, data.photoDashboard, 'dashboard-mileage-fuel');
+  var interiorFrontUrl = saveFile(submissionFolder, data.photoInteriorFront, 'interior-front-seats');
+  var interiorBackUrl = saveFile(submissionFolder, data.photoInteriorBack, 'interior-back-seats');
   var damageUrls = (data.damagePhotos || []).slice(0, 6).map(function(img, i) {
     return saveFile(submissionFolder, img, 'damage-' + (i + 1));
   }).filter(function(u) { return u; });
@@ -648,7 +651,9 @@ function handleVehicleCheckin(data) {
     data.unlockRequestedAt && !isNaN(new Date(data.unlockRequestedAt)) ? new Date(data.unlockRequestedAt) : '',
     selfieUrl,
     CHECKIN_STATUS_DONE,
-    timestamp
+    timestamp,
+    interiorFrontUrl,
+    interiorBackUrl
   ]);
 
   // The row was already written at unlock time: fill in the rest of it,
@@ -680,6 +685,11 @@ function handleCheckout(data) {
   var passengerUrl = saveFile(submissionFolder, data.photoPassenger, 'passenger-side');
   var dashboardUrl = saveFile(submissionFolder, data.photoDashboard, 'dashboard-mileage-fuel');
   var parkingUrl = saveFile(submissionFolder, data.photoParking, 'parking-spot');
+  var interiorFrontUrl = saveFile(submissionFolder, data.photoInteriorFront, 'interior-front-seats');
+  var interiorBackUrl = saveFile(submissionFolder, data.photoInteriorBack, 'interior-back-seats');
+  var extraUrls = (data.extraPhotos || []).slice(0, 6).map(function(img, i) {
+    return saveFile(submissionFolder, img, 'extra-' + (i + 1));
+  }).filter(function(u) { return u; });
 
   var meta = saveMetadataFile(submissionFolder, timestamp, data);
   var sheet = getOrCreateSheet(CHECKOUT_SHEET_NAME, CHECKOUT_HEADERS);
@@ -695,7 +705,10 @@ function handleCheckout(data) {
     dashboardUrl
   ].concat(vehicleMetaCells(meta, data.fullName)).concat([
     parkingUrl,
-    ''
+    '',
+    interiorFrontUrl,
+    interiorBackUrl,
+    extraUrls.length ? extraUrls.join('\n') : 'None'
   ]));
 
   return jsonResponse({ status: 'ok' });
@@ -811,7 +824,9 @@ function handleUnlockRequest(data) {
         now,
         urls.selfie,
         CHECKIN_STATUS_WAITING,
-        ''
+        '',
+        'Pending',
+        'Pending'
       ]));
     } catch (rowErr) {}
   }
