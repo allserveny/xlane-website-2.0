@@ -297,17 +297,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
             <img class="ci-upload-thumb">
           </label>
         </div>
-        <div class="ci-section-title" style="margin-top:28px;">6. Parking Spot Photo</div>
-        <p class="ci-hint">Step back and take one photo that shows the car where it's parked, with the nearest street sign in view if you can.</p>
-        <label class="ci-upload co-dash" id="photoParkingUpload">
-          <input type="file" id="photoParking" name="photoParking" accept="image/*" capture="environment" required onchange="handleFile(this,'photoParkingUpload')">
-          <svg class="co-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
-          <div class="ci-upload-label">Parking Spot</div>
-          <div class="ci-upload-sub">Tap to take photo</div>
-          <div class="ci-upload-filename"></div>
-          <img class="ci-upload-thumb">
-        </label>
-        <div class="ci-section-title" style="margin-top:28px;">7. Extra Photos <span class="ck-optional">(optional)</span></div>
+        <div class="ci-section-title" style="margin-top:28px;">6. Extra Photos <span class="ck-optional">(optional)</span></div>
         <p class="ci-hint">Anything else you want on record when you return the car: a scratch, a stain, or a close-up. You can add up to 6.</p>
         <label class="ci-upload ck-damage" id="damageUpload">
           <input type="file" id="damagePhotos" accept="image/*" capture="environment" multiple onchange="handleDamage(this)">
@@ -317,6 +307,16 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         </label>
         <div class="ck-damage-grid" id="damageGrid"></div>
 
+        <div class="ci-section-title" style="margin-top:28px;">7. Parking Spot Photo</div>
+        <p class="ci-hint">Step back and take one photo that shows the car where it's parked, with the nearest street sign in view if you can.</p>
+        <label class="ci-upload co-dash" id="photoParkingUpload">
+          <input type="file" id="photoParking" name="photoParking" accept="image/*" capture="environment" required onchange="handleFile(this,'photoParkingUpload')">
+          <svg class="co-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+          <div class="ci-upload-label">Parking Spot</div>
+          <div class="ci-upload-sub">Tap to take photo</div>
+          <div class="ci-upload-filename"></div>
+          <img class="ci-upload-thumb">
+        </label>
         <div class="co-progress" id="coProgress"><strong>0 of 8</strong> photos added</div>
 
         <div class="ci-section-title" style="margin-top:28px;">8. Before you leave the car</div>
