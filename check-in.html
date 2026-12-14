@@ -598,13 +598,18 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       return fetch(SUBMIT_URL + '?action=carPhoto&plate=' + encodeURIComponent(CK.plate) + '&i=' + i)
         .then(function (r) { return r.json(); });
     }
-    if (expected) { gal.hidden = false; setCount(expected); }
+    // Hold the photo space from the start so nothing jumps when photos arrive
+    // (one placeholder if the link doesn't say how many photos there are).
+    gal.hidden = false; setCount(expected || 1);
     // Runs once the page script has finished (SUBMIT_URL is set further down).
     setTimeout(function () {
       load(0).then(function (d) {
         if (!d || d.status !== 'ok' || !/^data:image\//.test(d.image || '')) { gal.hidden = true; return; }
         gal.hidden = false;
-        if (slides.length !== d.count) { track.innerHTML = ''; slides = []; setCount(d.count); }
+        if (slides.length !== d.count) {
+          while (slides.length > d.count) slides.pop().remove();
+          setCount(d.count);
+        }
         put(0, d.image);
         for (var i = 1; i < d.count; i++) (function (k) {
           load(k).then(function (x) {

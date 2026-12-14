@@ -146,8 +146,8 @@ function fleetPhoto(plate, index) {
   plate = String(plate || '').replace(/\s+/g, '').toUpperCase();
   var i = Math.max(0, Math.min(7, parseInt(index, 10) || 0));
   if (!/^[A-Z0-9-]{2,10}$/.test(plate)) return { status: 'none' };
-  var cache = CacheService.getScriptCache();
-  var cached = cache.get('fleet_photo_' + plate + '_' + i);
+  var key = 'fleet_jpg_' + plate + '_' + i;
+  var cached = cacheGetBig(key);
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FLEET_SHEET_NAME);
   if (!sheet) return { status: 'none' };
@@ -161,19 +161,41 @@ function fleetPhoto(plate, index) {
     if (!ids[i]) return { status: 'none', count: ids.length };
     var blob = null;
     try {
-      // A ~1200px wide copy keeps the page fast on phones.
-      var res = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + ids[i] + '&sz=w1200', {
+      // A ~900px wide copy, then JPEG, keeps each photo small for phones.
+      var res = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + ids[i] + '&sz=w900', {
         headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
       });
       if (res.getResponseCode() === 200 && /^image\//.test(String(res.getHeaders()['Content-Type'] || ''))) blob = res.getBlob();
     } catch (e1) {}
     if (!blob) { try { blob = DriveApp.getFileById(ids[i]).getBlob(); } catch (e2) { return { status: 'none', count: ids.length }; } }
+    if (!/jpe?g/i.test(blob.getContentType() || '')) { try { blob = blob.getAs('image/jpeg'); } catch (e4) {} }
     var out = { status: 'ok', count: ids.length, image: 'data:' + (blob.getContentType() || 'image/jpeg') + ';base64,' + Utilities.base64Encode(blob.getBytes()) };
     var json = JSON.stringify(out);
-    if (json.length < 95000) { try { cache.put('fleet_photo_' + plate + '_' + i, json, 21600); } catch (e3) {} }
+    cachePutBig(key, json, 21600);
     return out;
   }
   return { status: 'none' };
+}
+
+// CacheService holds at most 100 KB per entry: split bigger values (a
+// photo is about 200 KB) into pieces. Up to 8 pieces; larger values aren't cached.
+function cachePutBig(key, value, seconds) {
+  var size = 90000, n = Math.ceil(value.length / size);
+  if (n > 8) return;
+  var parts = {};
+  for (var k = 0; k < n; k++) parts[key + '_p' + k] = value.substr(k * size, size);
+  parts[key + '_n'] = String(n);
+  try { CacheService.getScriptCache().putAll(parts, seconds); } catch (e) {}
+}
+function cacheGetBig(key) {
+  var cache = CacheService.getScriptCache();
+  var n = parseInt(cache.get(key + '_n'), 10);
+  if (!n) return null;
+  var keys = [];
+  for (var k = 0; k < n; k++) keys.push(key + '_p' + k);
+  var got = cache.getAll(keys), out = '';
+  for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; out += got[keys[j]]; }
+  return out;
 }
 
 // After 10 wrong PINs in 10 minutes, all sign-ins pause for 10 minutes.
