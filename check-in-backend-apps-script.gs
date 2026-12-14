@@ -92,7 +92,7 @@ var FLEET_HEADERS = ['Car', 'Plate', 'Active', 'Photo'];
 function doGet(e) {
   var p = (e && e.parameter) || {};
   // Public: the renter's check-in page shows the car's Fleet photo by plate.
-  if (p.action === 'carPhoto') return jsonResponse(fleetPhoto(p.plate, p.i));
+  if (p.action === 'carPhoto') return jsonResponse(fleetPhoto(p.plate, p.i, p.w));
   if (p.action !== 'fleet' && p.action !== 'resolve') return jsonResponse({ status: 'ok' });
   var auth = checkTeamPin(p.pin);
   if (auth.status !== 'ok') return jsonResponse(auth);
@@ -142,11 +142,13 @@ function driveIdsFromCell(cell) {
   while ((m = re.exec(text)) && ids.length < 8) { if (ids.indexOf(m[1]) === -1) ids.push(m[1]); }
   return ids;
 }
-function fleetPhoto(plate, index) {
+function fleetPhoto(plate, index, width) {
   plate = String(plate || '').replace(/\s+/g, '').toUpperCase();
   var i = Math.max(0, Math.min(7, parseInt(index, 10) || 0));
+  // Phones get a 900px copy; computers ask for 1600px.
+  var w = String(width) === '1600' ? 1600 : 900;
   if (!/^[A-Z0-9-]{2,10}$/.test(plate)) return { status: 'none' };
-  var key = 'fleet_jpg_' + plate + '_' + i;
+  var key = 'fleet_jpg_' + plate + '_' + i + '_' + w;
   var cached = cacheGetBig(key);
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FLEET_SHEET_NAME);
@@ -161,8 +163,8 @@ function fleetPhoto(plate, index) {
     if (!ids[i]) return { status: 'none', count: ids.length };
     var blob = null;
     try {
-      // A ~900px wide copy, then JPEG, keeps each photo small for phones.
-      var res = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + ids[i] + '&sz=w900', {
+      // A resized copy, then JPEG, keeps each photo small.
+      var res = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + ids[i] + '&sz=w' + w, {
         headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
       });
       if (res.getResponseCode() === 200 && /^image\//.test(String(res.getHeaders()['Content-Type'] || ''))) blob = res.getBlob();
@@ -178,10 +180,10 @@ function fleetPhoto(plate, index) {
 }
 
 // CacheService holds at most 100 KB per entry: split bigger values (a
-// photo is about 200 KB) into pieces. Up to 8 pieces; larger values aren't cached.
+// photo is about 200-600 KB) into pieces. Up to 10 pieces; larger values aren't cached.
 function cachePutBig(key, value, seconds) {
   var size = 90000, n = Math.ceil(value.length / size);
-  if (n > 8) return;
+  if (n > 10) return;
   var parts = {};
   for (var k = 0; k < n; k++) parts[key + '_p' + k] = value.substr(k * size, size);
   parts[key + '_n'] = String(n);

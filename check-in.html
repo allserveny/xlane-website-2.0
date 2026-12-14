@@ -196,10 +196,14 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   body.ck-personal .ci-hero, body.ck-personal #ckCar { display: none !important; }
   body.ck-personal .ci-wrap { margin-top: 18px; }
   @media (min-width: 761px) {
-    .ck-hero2 { max-width: 760px; margin: 0 auto; padding: 24px 5% 0; }
-    .ck-gal { border-radius: 20px; overflow: hidden; }
-    .ck-slide { aspect-ratio: 16 / 9; }
-    .ck-info { padding: 22px 0 6px; }
+    /* Full width on computers, with the height capped so the car name and
+       Directions stay on the first screen. */
+    .ck-slide { aspect-ratio: auto; height: min(58vh, 600px); min-height: 360px; }
+    .ck-slide img { object-position: center 62%; }
+    .ck-gal-arrow { width: 48px; height: 48px; font-size: 1.5rem; }
+    .ck-gal-arrow.prev { left: 24px; } .ck-gal-arrow.next { right: 24px; }
+    .ck-gal-count { top: 18px; right: 24px; }
+    .ck-info { max-width: 760px; padding: 26px 5% 6px; }
   }
   .ck-photo-full { position: fixed; inset: 0; z-index: 9999; background: rgba(10,22,40,0.95); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
   .ck-photo-full img { max-width: 100%; max-height: 100%; border-radius: 12px; }
@@ -595,7 +599,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       b.innerHTML = '<img alt="Your car, photo ' + (i + 1) + '">'; b.querySelector('img').src = src;
     }
     function load(i) {
-      return fetch(SUBMIT_URL + '?action=carPhoto&plate=' + encodeURIComponent(CK.plate) + '&i=' + i)
+      return fetch(SUBMIT_URL + '?action=carPhoto&plate=' + encodeURIComponent(CK.plate) + '&i=' + i + (window.innerWidth >= 761 ? '&w=1600' : ''))
         .then(function (r) { return r.json(); });
     }
     // Hold the photo space from the start so nothing jumps when photos arrive
