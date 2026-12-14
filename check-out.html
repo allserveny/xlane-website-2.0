@@ -73,6 +73,14 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   }
   .ci-upload:hover { border-color: var(--amber); background: rgba(232,160,32,0.05); }
   .ci-upload.has-file { border-color: var(--success, #1e8a5e); background: rgba(30,138,94,0.05); }
+  /* Missing required items: listed above the submit button */
+  .ci-upload.missing { border-color: #D9826B; border-style: solid; background: #FDF0EC; }
+  .ci-upload.missing .ci-upload-sub { color: #8A3320; font-weight: 600; }
+  .co-checklist label.missing { border-color: #D9826B; background: #FDF0EC; }
+  input.missing { border-color: #D9826B !important; background: #FDF0EC; }
+  .ci-missing-box { margin: 18px 0 0; padding: 14px 16px; border-radius: 12px; background: #FDF0EC; border: 1px solid #F0C2B5; color: #8A3320; font-size: 0.9rem; line-height: 1.5; }
+  .ci-missing-box strong { display: block; margin-bottom: 4px; }
+  .ci-missing-box ul { margin: 0; padding-left: 18px; }
   .ci-upload input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ci-upload-icon { font-size: 1.6rem; margin-bottom: 6px; }
   .ci-upload-label { font-weight: 600; font-size: 0.85rem; color: var(--navy); }
@@ -211,7 +219,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   <div class="ci-wrap">
     <div class="ci-card">
 
-      <form id="checkoutForm">
+      <form id="checkoutForm" novalidate>
 
         <div class="ci-section-title">1. Park in the drop-off zone</div>
         <div class="co-zone">
@@ -327,6 +335,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         </div>
 
         <p class="ci-hint" style="margin-top:22px;">To help prevent fraud, we collect your location and device information with these photos. Your browser may ask for permission to share your location.</p>
+        <div class="ci-missing-box" id="missingBox" role="alert" hidden></div>
         <div class="ci-submit-row">
           <button type="submit" class="btn-primary">Submit Return Photos →</button>
           <div class="form-nav-left" style="margin-top:14px;">Your photos are stored privately and used only as a record of your rental.</div>
@@ -424,6 +433,51 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 <script src="js/script.js"></script>
 <script src="js/risk-signals.js"></script>
 <script>
+
+  // ── Missing required items: list them instead of relying on the browser's
+  // own (easy to miss on phones) warning. ──
+  function missingItems() {
+    var form = document.getElementById('checkoutForm'), items = [], first = null;
+    form.querySelectorAll('.missing').forEach(function (el) { el.classList.remove('missing'); });
+    var checklistMissing = false;
+    form.querySelectorAll('[required]').forEach(function (el) {
+      if (el.disabled || el.closest('[hidden]')) return;
+      var empty = el.type === 'file' ? !(el.files && el.files.length)
+        : el.type === 'checkbox' ? !el.checked : !String(el.value || '').trim();
+      if (!empty) return;
+      var target, label;
+      if (el.type === 'file') {
+        target = el.closest('.ci-upload');
+        var l = target.querySelector('.ci-upload-label');
+        label = (l.dataset.name || l.textContent).replace(/\s*✓$/, '').replace(/^Take\s+/i, '').replace(/:.*$/, '') + ' photo';
+        target.querySelector('.ci-upload-sub').textContent = 'Required: tap to take photo';
+      } else if (el.type === 'checkbox') {
+        target = el.closest('label');
+        if (!checklistMissing) { checklistMissing = true; label = 'Tick every box in the checklist'; }
+      } else {
+        target = el;
+        var f = form.querySelector('label[for="' + el.id + '"]');
+        label = f ? f.textContent.replace(/\*/g, '').trim() : 'Your name';
+        label = label.charAt(0) + label.slice(1).toLowerCase();
+      }
+      target.classList.add('missing');
+      if (label) items.push(label);
+      if (!first) first = target;
+    });
+    var box = document.getElementById('missingBox');
+    if (items.length) {
+      box.innerHTML = '<strong>Almost done. Still needed:</strong><ul></ul>';
+      items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; box.querySelector('ul').appendChild(li); });
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+    }
+    return { count: items.length, first: first };
+  }
+  document.getElementById('checkoutForm').addEventListener('change', function () {
+    if (!document.getElementById('missingBox').hidden) missingItems();
+  });
+
   function handleFile(input, boxId) {
     const box = document.getElementById(boxId);
     const file = input.files && input.files[0];
@@ -511,6 +565,11 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 
   document.getElementById('checkoutForm').addEventListener('submit', function(e) {
     e.preventDefault();
+    var miss = missingItems();
+    if (miss.count) {
+      miss.first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
 
     var submitBtn = document.querySelector('#checkoutForm button[type="submit"]');
     submitBtn.disabled = true;
