@@ -232,6 +232,10 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .ck-unlock-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
   .ck-unlock-note { font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; line-height: 1.5; }
   .ck-unlock-sent { text-align: left; background: #F0F7F7; border: 1px solid rgba(23,122,122,0.3); border-radius: 12px; padding: 14px; font-size: 0.9rem; color: #0A1628; line-height: 1.55; }
+  .ck-finish { margin-top: 26px; padding: 14px 16px; border-radius: 12px; background: #FFF6E0; border: 1px solid #F0D48A; color: #5C4300; font-size: 0.92rem; line-height: 1.5; scroll-margin-top: 110px; }
+  .ck-finish strong { display: block; font-size: 1rem; color: #3D2C00; margin-bottom: 2px; }
+  .ck-finish-back { display: none; }
+  .ck-finish.back .ck-finish-back { display: inline; }
   .ck-keys { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
   .ck-keys .xi { width: 20px; height: 20px; color: #177A7A; flex-shrink: 0; margin-top: 1px; }
   .ck-locked { margin-top: 28px; border: 1px dashed var(--border); border-radius: 14px; padding: 18px; text-align: center; color: var(--text-muted); font-size: 0.86rem; line-height: 1.5; }
@@ -379,6 +383,10 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         <div class="ck-locked" id="lockedHint"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>The last steps open once you've asked us to unlock the car.</div>
 
         <div id="afterUnlock" hidden>
+        <div class="ck-finish" id="finishBanner" hidden>
+          <strong>You're not done yet: 3 more photos.</strong>
+          <span class="ck-finish-back">Welcome back! Your unlock request was sent. </span>Take the dashboard and seat photos below, then tap <b>Submit</b> to finish your check-in.
+        </div>
         <div class="ci-section-title" style="margin-top:28px;" data-step>Dashboard Photo</div>
         <p class="ci-hint">Turn the car on so the dashboard lights up, then take one clear photo where both the <strong>mileage</strong> and the <strong>fuel level</strong> are readable.</p>
         <label class="ci-upload co-dash" id="photoDashboardUpload">
@@ -575,7 +583,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   var PHOTO_IDS = ['photoFront', 'photoBack', 'photoDriver', 'photoPassenger', 'photoDashboard', 'photoInteriorFront', 'photoInteriorBack'];
   function updateProgress() {
     var n = PHOTO_IDS.filter(function(id) {
-      var el = document.getElementById(id); return el.files && el.files.length;
+      var el = document.getElementById(id); return (el.files && el.files.length) || (el.disabled && unlockRequestedAt);
     }).length;
     document.getElementById('coProgress').innerHTML = '<strong>' + n + ' of ' + PHOTO_IDS.length + '</strong> required photos added';
     updateUnlock();
@@ -720,7 +728,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     var ready = n === 4 && hasName && hasSelfie();
     document.getElementById('unlockBtn').disabled = !ready;
     document.getElementById('unlockNote').textContent = ready
-      ? 'This sends your photos to our team and opens a text to us. Tap send on the text.'
+      ? 'This sends your photos to our team. Keep this page open: there are a few more photos after the car is unlocked.'
       : (!hasName ? 'Add your full name above first.'
         : n < 4 ? 'Take the 4 outside photos first (' + n + ' of 4).'
         : 'Take your selfie at the car first.');
@@ -760,21 +768,12 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       unlockRequestedAt = new Date().toISOString();
       pickupUpload = result.folderId ? { folderId: result.folderId } : null;
       var carText = [CK.car, CK.plate].filter(Boolean).join(' ');
-      var body = "Hi XLane, it's " + name + ". I'm at " + (carText ? 'the ' + carText : 'the car') + " and sent my check-in photos and selfie. Please unlock it.";
+      // No automatic text: the team is emailed by the backend, and the renter
+      // stays here. The text link is only a fallback if it isn't unlocked.
+      var body = "Hi XLane, it's " + name + ". I'm at " + (carText ? 'the ' + carText : 'the car') + " and sent my check-in photos and selfie, but the car is still locked. Can you unlock it?";
       if (typeof gtag === 'function') gtag('event', 'checkin_unlock_request');
-      document.getElementById('ckUnlock').classList.add('sent');
-      document.getElementById('ckUnlock').innerHTML = '<div class="ck-unlock-sent"><strong>Photos received, unlock requested.</strong> Our team will check your selfie and unlock the car shortly. If your text didn\'t open, <a href="sms:+19145704885?&amp;body=' + encodeURIComponent(body) + '">text us here</a>.' +
-        '<div class="ck-keys"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><span>Once it\'s unlocked, the <strong>keys are inside the center armrest</strong>. Then finish the steps below.</span></div></div>';
-      document.getElementById('lockedHint').hidden = true;
-      document.getElementById('afterUnlock').hidden = false;
-      // These photos are already saved: lock them so they can't be swapped.
-      OUTSIDE_IDS.concat(['photoSelfie']).forEach(function (id) {
-        var input = document.getElementById(id);
-        input.disabled = true;
-        var sub = input.closest('.ci-upload') && input.closest('.ci-upload').querySelector('.ci-upload-sub');
-        if (sub) sub.textContent = 'Sent to our team';
-      });
-      location.href = 'sms:+19145704885?&body=' + encodeURIComponent(body);
+      saveUnlock({ at: unlockRequestedAt, folderId: pickupUpload ? pickupUpload.folderId : '', name: name, body: body });
+      showUnlocked(body, false);
     }).catch(function (err) {
       unlockSending = false;
       btn.disabled = false;
@@ -782,6 +781,57 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       console.error(err);
     });
   });
+
+  // ── After the unlock request: shown right away, and again if the renter
+  // comes back later from the link in their text (page reloaded). ──
+  var UNLOCK_KEY = 'xl_ck_unlock_' + (CK.plate || '') + '_' + (CK.time || '');
+  function saveUnlock(st) { try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(st)); } catch (e) {} }
+  function clearUnlock() { try { localStorage.removeItem(UNLOCK_KEY); } catch (e) {} }
+  function loadUnlock() {
+    try {
+      var st = JSON.parse(localStorage.getItem(UNLOCK_KEY) || 'null');
+      if (st && st.at && Date.now() - new Date(st.at).getTime() < 24 * 3600 * 1000) return st;
+    } catch (e) {}
+    return null;
+  }
+  function showUnlocked(body, restored) {
+    document.getElementById('ckUnlock').classList.add('sent');
+    document.getElementById('ckUnlock').innerHTML = '<div class="ck-unlock-sent"><strong>Photos received, unlock requested.</strong> Our team will check your selfie and unlock the car shortly. <strong>Stay on this page.</strong> Not unlocked after 5 minutes? <a href="sms:+19145704885?&amp;body=' + encodeURIComponent(body) + '">Text us</a>.' +
+      '<div class="ck-keys"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><span>Once it\'s unlocked, the <strong>keys are inside the center armrest</strong>. Then finish the steps below.</span></div></div>';
+    document.getElementById('lockedHint').hidden = true;
+    document.getElementById('afterUnlock').hidden = false;
+    // These photos are already saved: lock them so they can't be swapped.
+    OUTSIDE_IDS.concat(['photoSelfie']).forEach(function (id) {
+      var input = document.getElementById(id);
+      input.disabled = true;
+      var sub = input.closest('.ci-upload') && input.closest('.ci-upload').querySelector('.ci-upload-sub');
+      if (sub) sub.textContent = 'Sent to our team';
+      if (restored && input.closest('.ci-upload')) input.closest('.ci-upload').classList.add('has-file');
+    });
+    document.title = 'Finish your check-in | XLane Rentals';
+    document.getElementById('finishBanner').hidden = false;
+    updateProgress();
+    if (restored) {
+      document.getElementById('finishBanner').classList.add('back');
+      setTimeout(function () { document.getElementById('finishBanner').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+    }
+  }
+  // Coming back to this tab from Messages: bring them straight to what's left.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || !unlockRequestedAt || checkinDone) return;
+    var b = document.getElementById('finishBanner');
+    b.classList.add('back');
+    b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  var checkinDone = false;
+  (function () {
+    var st = loadUnlock();
+    if (!st) return;
+    unlockRequestedAt = st.at;
+    pickupUpload = st.folderId ? { folderId: st.folderId } : null;
+    if (st.name) document.getElementById('fullName').value = st.name;
+    showUnlocked(st.body || '', true);
+  })();
 
   // Same Web App as the Check-In page. The backend routes check-out
   // submissions (formType: 'checkout') to the "Check-Outs" sheet.
@@ -906,6 +956,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       document.querySelector('.ci-wrap').classList.add('co-done');
       document.getElementById('checkoutSuccess').style.display = 'block';
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      checkinDone = true;
+      clearUnlock();
+      document.title = 'Check-in complete | XLane Rentals';
       if (typeof gtag === 'function') gtag('event', 'checkin_photos_submitted');
     }).catch(function(err) {
       submitBtn.disabled = false;
