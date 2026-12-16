@@ -125,6 +125,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .co-zone-map img { display: block; width: 100%; height: auto; }
   .co-zone-dir { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; min-height: 44px; border-radius: 12px; border: 1px solid rgba(23,122,122,0.35); background: #F0F7F7; color: #0A1628; font-weight: 700; font-size: 0.9rem; text-decoration: none; }
   .co-zone-dir .xi { width: 18px; height: 18px; color: #177A7A; }
+  /* Same solid teal as the check-in page's directions button */
+  .co-zone-dir { background: #3DBFBF; border: 0; color: #0A1628; }
+  .co-zone-dir .xi { color: #0A1628; }
   .co-zone-open { position: absolute; right: 10px; bottom: 10px; background: #0A1628; color: #fff; font-size: 0.78rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
   .co-zone-rule { margin-top: 12px; background: #FFF8E6; border: 1px solid #F2D58A; color: #5C4813; border-radius: 12px; padding: 12px 14px; font-size: 0.88rem; line-height: 1.5; }
   .co-checklist { display: grid; gap: 10px; }
@@ -568,7 +571,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     e.preventDefault();
     var miss = missingItems();
     if (miss.count) {
-      miss.first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Shake the button first, where their finger is, then show what's missing.
+      XLSend.nudge(document.querySelector('#checkoutForm button[type="submit"]'));
+      setTimeout(function () { miss.first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
       return;
     }
 

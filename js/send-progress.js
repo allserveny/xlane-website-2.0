@@ -128,5 +128,13 @@
     };
   }
 
-  window.XLSend = { start: start };
+  // Something's missing: shake the button (and buzz, where the phone allows it).
+  function nudge(btn) {
+    btn.classList.remove('xl-shake'); void btn.offsetWidth;
+    btn.classList.add('xl-shake');
+    setTimeout(function () { btn.classList.remove('xl-shake'); }, 450);
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
+  }
+
+  window.XLSend = { start: start, nudge: nudge };
 })();

@@ -73,6 +73,14 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   }
   .ci-upload:hover { border-color: var(--amber); background: rgba(232,160,32,0.05); }
   .ci-upload.has-file { border-color: var(--success, #1e8a5e); background: rgba(30,138,94,0.05); }
+  /* Missing required items: listed above the submit button */
+  .ci-upload.missing { border-color: #D9826B; border-style: solid; background: #FDF0EC; }
+  .ci-upload.missing .ci-upload-sub { color: #8A3320; font-weight: 600; }
+  .co-checklist label.missing { border-color: #D9826B; background: #FDF0EC; }
+  input.missing { border-color: #D9826B !important; background: #FDF0EC; }
+  .ci-missing-box { margin: 18px 0 0; padding: 14px 16px; border-radius: 12px; background: #FDF0EC; border: 1px solid #F0C2B5; color: #8A3320; font-size: 0.9rem; line-height: 1.5; }
+  .ci-missing-box strong { display: block; margin-bottom: 4px; }
+  .ci-missing-box ul { margin: 0; padding-left: 18px; }
   .ci-upload input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ci-upload-icon { font-size: 1.6rem; margin-bottom: 6px; }
   .ci-upload-label { font-weight: 600; font-size: 0.85rem; color: var(--navy); }
@@ -84,13 +92,19 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .vh-need li { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 0.86rem; font-weight: 600; line-height: 1.3; }
   .vh-need li em { font-style: normal; font-weight: 400; color: var(--steel); }
   .vh-need .xi { width: 16px; height: 16px; color: #3DBFBF; flex-shrink: 0; }
+  /* Pill optics: pull the icon in so it sits centered in the round end
+     (same space on all sides), and give the text a little extra room where
+     the curve cuts into the corners (radius x (1 - pi/4), about 4px). */
+  .vh-need li { padding-right: calc(14px + 18px * (1 - 3.14159 / 4)); }
+  .vh-need .xi { margin-left: -5px; }
   .ci-hero p.vh-when { margin-top: 18px; font-size: 0.86rem; }
   @media (max-width: 600px) {
     .ci-hero { padding: 44px 6% 64px; }
     .ci-hero h1 { font-size: 1.85rem; }
     .ci-hero p { font-size: 0.95rem; line-height: 1.6; }
     .vh-need { margin-top: 16px; flex-direction: column; align-items: stretch; max-width: 340px; }
-    .vh-need li { border-radius: 12px; text-align: left; }
+    .vh-need li { border-radius: 12px; text-align: left; padding-right: 14px; }
+    .vh-need .xi { margin-left: 0; }
   }
   .ci-camera-note { margin: 0 0 22px; padding: 12px 14px; border-radius: 10px; background: #F0F7F7; border: 1px solid rgba(23,122,122,0.3); font-size: 0.86rem; color: #0A1628; line-height: 1.5; }
   .ci-desktop-only { display: none; }
@@ -147,7 +161,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     <div class="ci-card">
 
 
-      <form id="checkinForm">
+      <form id="checkinForm" novalidate>
 
         <div class="ci-section-title">1. Renter Information</div>
         <div class="form-group form-full" style="margin-bottom: 22px;">
@@ -160,9 +174,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         <div class="ci-section-title">2. Identity Verification Selfie</div>
         <p class="ci-hint">Take a clear selfie of yourself holding your driver's license next to your face. Make sure your face is visible and the license text is sharp and readable (no glare or blur).</p>
         <label class="ci-upload" id="selfieUpload">
-          <input type="file" id="selfiePhoto" name="selfiePhoto" accept="image/*" capture="user" onchange="handleFile(this,'selfieUpload')">
+          <input type="file" id="selfiePhoto" name="selfiePhoto" accept="image/*" capture="user" required onchange="handleFile(this,'selfieUpload')">
           <div class="ci-upload-icon"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/> <path d="M17 3h2a2 2 0 0 1 2 2v2"/> <path d="M21 17v2a2 2 0 0 1-2 2h-2"/> <path d="M7 21H5a2 2 0 0 1-2-2v-2"/> <path d="M8 14s1.5 2 4 2 4-2 4-2"/> <path d="M9 9h.01"/> <path d="M15 9h.01"/></svg></div>
-          <div class="ci-upload-label">Take Selfie with License</div>
+          <div class="ci-upload-label" data-name="Selfie with your license">Take Selfie with License</div>
           <div class="ci-upload-sub">Opens your front camera</div>
           <div class="ci-upload-filename"></div>
           <img class="ci-upload-thumb">
@@ -174,7 +188,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           <label class="ci-upload" id="cardFrontUpload">
             <input type="file" id="cardFront" name="cardFront" accept="image/*" capture="environment" required onchange="handleFile(this,'cardFrontUpload')">
             <div class="ci-upload-icon"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/> <line x1="2" x2="22" y1="10" y2="10"/> <path d="M6 14h2"/></svg></div>
-            <div class="ci-upload-label">Take Photo: Card Front</div>
+            <div class="ci-upload-label" data-name="Card front photo">Take Photo: Card Front</div>
             <div class="ci-upload-sub">Cover all but the last 4 digits</div>
             <div class="ci-upload-filename"></div>
             <img class="ci-upload-thumb">
@@ -182,7 +196,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
           <label class="ci-upload" id="cardBackUpload">
             <input type="file" id="cardBack" name="cardBack" accept="image/*" capture="environment" required onchange="handleFile(this,'cardBackUpload')">
             <div class="ci-upload-icon"><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/> <line x1="2" x2="22" y1="10" y2="10"/> <path d="M6 14h2"/></svg></div>
-            <div class="ci-upload-label">Take Photo: Card Back</div>
+            <div class="ci-upload-label" data-name="Card back photo">Take Photo: Card Back</div>
             <div class="ci-upload-sub">Cover the security code (CVV)</div>
             <div class="ci-upload-filename"></div>
             <img class="ci-upload-thumb">
@@ -190,6 +204,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         </div>
 
         <p class="ci-hint" style="margin-top:22px;">To help prevent fraud, we collect your location and device information with this verification. Your browser may ask for permission to share your location.</p>
+        <div class="ci-missing-box" id="missingBox" role="alert" hidden></div>
         <div class="ci-submit-row">
           <button type="submit" class="btn-primary">Submit Verification →</button>
           <div class="form-nav-left" style="margin-top:14px;">Your information is used only to verify your reservation and is handled securely.</div>
@@ -278,6 +293,50 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   // the current time, while a saved photo from the library carries its
   // original (older) time.
   var MAX_PHOTO_AGE_MS = 10 * 60 * 1000;
+  // ── Missing required items: list them instead of relying on the browser's
+  // own (easy to miss on phones) warning. ──
+  function missingItems() {
+    var form = document.getElementById('checkinForm'), items = [], first = null;
+    form.querySelectorAll('.missing').forEach(function (el) { el.classList.remove('missing'); });
+    var checklistMissing = false;
+    form.querySelectorAll('[required]').forEach(function (el) {
+      if (el.disabled || el.closest('[hidden]')) return;
+      var empty = el.type === 'file' ? !(el.files && el.files.length)
+        : el.type === 'checkbox' ? !el.checked : !String(el.value || '').trim();
+      if (!empty) return;
+      var target, label;
+      if (el.type === 'file') {
+        target = el.closest('.ci-upload');
+        var l = target.querySelector('.ci-upload-label');
+        label = l.dataset.name || (l.textContent + ' photo');
+        target.querySelector('.ci-upload-sub').textContent = 'Required: tap to take photo';
+      } else if (el.type === 'checkbox') {
+        target = el.closest('label');
+        if (!checklistMissing) { checklistMissing = true; label = 'Tick every box in the checklist'; }
+      } else {
+        target = el;
+        var f = form.querySelector('label[for="' + el.id + '"]');
+        label = f ? f.textContent.replace(/\*/g, '').trim() : 'Your name';
+        label = label.charAt(0) + label.slice(1).toLowerCase();
+      }
+      target.classList.add('missing');
+      if (label) items.push(label);
+      if (!first) first = target;
+    });
+    var box = document.getElementById('missingBox');
+    if (items.length) {
+      box.innerHTML = '<strong>Almost done. Still needed:</strong><ul></ul>';
+      items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; box.querySelector('ul').appendChild(li); });
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+    }
+    return { count: items.length, first: first };
+  }
+  document.getElementById('checkinForm').addEventListener('change', function () {
+    if (!document.getElementById('missingBox').hidden) missingItems();
+  });
+
   function handleFile(input, boxId) {
     const box = document.getElementById(boxId);
     const file = input.files && input.files[0];
@@ -379,8 +438,11 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       return;
     }
 
-    if (!getSelfieFile()) {
-      alert('Please add your selfie holding your driver\'s license.');
+    var miss = missingItems();
+    if (miss.count) {
+      // Shake the button first, where their finger is, then show what's missing.
+      XLSend.nudge(document.querySelector('#checkinForm button[type="submit"]'));
+      setTimeout(function () { miss.first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
       return;
     }
 

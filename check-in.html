@@ -903,7 +903,9 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     e.preventDefault();
     var miss = missingItems();
     if (miss.count) {
-      miss.first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Shake the button first, where their finger is, then show what's missing.
+      XLSend.nudge(document.querySelector('#checkoutForm button[type="submit"]'));
+      setTimeout(function () { miss.first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
       return;
     }
 
