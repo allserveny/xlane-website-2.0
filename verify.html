@@ -268,6 +268,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 
 <script src="js/script.js"></script>
 <script src="js/risk-signals.js"></script>
+<script src="js/send-progress.js"></script>
 <script>
   function getSelfieFile() {
     return document.getElementById('selfiePhoto').files[0];
@@ -384,8 +385,10 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     }
 
     var submitBtn = document.querySelector('#checkinForm button[type="submit"]');
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Submitting…';
+    var sending = XLSend.start(submitBtn, {
+      steps: ['Preparing your photos…', 'Uploading your photos…', 'Saving securely…', 'Almost done…'],
+      expected: 14000
+    });
 
     var fullName = document.getElementById('fullName').value;
     var selfieFile = getSelfieFile();
@@ -398,6 +401,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       fileToBase64(cardBackFile),
       collectRiskSignals({ selfie: selfieFile, cardFront: cardFrontFile, cardBack: cardBackFile })
     ]).then(function(results) {
+      sending.step(1);
       var payload = {
         fullName: fullName,
         selfiePhoto: results[0],
@@ -423,12 +427,13 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         });
       });
     }).then(function() {
+      return sending.done('Submitted');
+    }).then(function() {
       document.getElementById('checkinForm').style.display = 'none';
       document.getElementById('checkinSuccess').style.display = 'block';
       if (typeof fbq !== 'undefined') { fbq('track', 'CompleteRegistration'); }
     }).catch(function(err) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Submit Verification →';
+      sending.fail();
       alert('Something went wrong submitting your verification: ' + err.message + '\n\nPlease try again or contact XLane Rentals directly.');
       console.error(err);
     });

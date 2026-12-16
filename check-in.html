@@ -515,6 +515,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 
 <script src="js/script.js"></script>
 <script src="js/risk-signals.js"></script>
+<script src="js/send-progress.js"></script>
 <script>
 
   // ── Missing required items: list them instead of relying on the browser's
@@ -741,13 +742,17 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     var selfie = document.getElementById('photoSelfie').files[0];
     var outside = OUTSIDE_IDS.map(function (id) { return document.getElementById(id).files[0]; });
     unlockSending = true;
-    btn.disabled = true;
     var note = document.getElementById('unlockNote');
-    note.textContent = 'Sending your photos to our team… keep this page open.';
+    note.hidden = true;
+    var sending = XLSend.start(btn, {
+      steps: ['Preparing your photos…', 'Sending 5 photos to our team…', 'Requesting your unlock…', 'Almost done…'],
+      expected: 19000
+    });
 
     Promise.all([selfie].concat(outside).map(fileToBase64).concat([
       collectRiskSignals({ selfie: selfie, front: outside[0], back: outside[1], driverSide: outside[2], passengerSide: outside[3] })
     ])).then(function (r) {
+      sending.step(1);
       var meta = r[5] || {};
       return fetch(SUBMIT_URL, {
         method: 'POST',
@@ -764,6 +769,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         return result;
       });
     }).then(function (result) {
+      return sending.done('Unlock requested').then(function () { return result; });
+    }).then(function (result) {
       unlockSending = false;
       unlockRequestedAt = new Date().toISOString();
       pickupUpload = result.folderId ? { folderId: result.folderId } : null;
@@ -776,7 +783,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       showUnlocked(body, false);
     }).catch(function (err) {
       unlockSending = false;
-      btn.disabled = false;
+      sending.fail();
+      note.hidden = false;
       note.textContent = "We couldn't send your photos (" + (err && err.message ? err.message : 'connection problem') + '). Check your signal and tap Unlock again.';
       console.error(err);
     });
@@ -900,8 +908,10 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     }
 
     var submitBtn = document.querySelector('#checkoutForm button[type="submit"]');
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Uploading photos…';
+    var sending = XLSend.start(submitBtn, {
+      steps: ['Preparing your photos…', 'Uploading ' + (3 + damageFiles.length + (pickupUpload ? 0 : 5)) + ' photos…', 'Saving your check-in…', 'Almost done…'],
+      expected: 15000
+    });
 
     var fullName = document.getElementById('fullName').value;
     var files = PHOTO_IDS.map(function(id) { return document.getElementById(id).files[0]; });
@@ -913,6 +923,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     var already = !!pickupUpload;
     var toUpload = (already ? [null, null, null, null] : files.slice(0, 4)).concat(files.slice(4, 7)).concat(damageFiles);
     Promise.all(toUpload.map(fileToBase64).concat([already ? Promise.resolve('') : fileToBase64(selfieFile), riskSignals])).then(function(results) {
+      sending.step(1);
       var meta = results.pop();
       var selfieData = results.pop();
       var payload = {
@@ -950,6 +961,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         });
       });
     }).then(function() {
+      return sending.done('Check-in complete');
+    }).then(function() {
       document.getElementById('checkoutForm').style.display = 'none';
       document.querySelectorAll('.ck-verify-link, .ci-card > .ci-notice').forEach(function(el) { el.style.display = 'none'; });
       document.querySelector('.ci-hero').style.display = 'none';
@@ -961,8 +974,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       document.title = 'Check-in complete | XLane Rentals';
       if (typeof gtag === 'function') gtag('event', 'checkin_photos_submitted');
     }).catch(function(err) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Submit Check-In Photos →';
+      sending.fail();
       alert('Something went wrong uploading your check-in photos: ' + err.message + '\n\nPlease try again or contact XLane Rentals directly.');
       console.error(err);
     });
