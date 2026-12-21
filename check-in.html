@@ -752,6 +752,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     var selfie = document.getElementById('photoSelfie').files[0];
     var outside = OUTSIDE_IDS.map(function (id) { return document.getElementById(id).files[0]; });
     unlockSending = true;
+    XLTrack.step('Tapped Unlock');
     var note = document.getElementById('unlockNote');
     note.hidden = true;
     var sending = XLSend.start(btn, {
@@ -779,6 +780,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         return result;
       });
     }).then(function (result) {
+      XLTrack.step('Unlock request sent ✓');
       return sending.done('Unlock requested').then(function () { return result; });
     }).then(function (result) {
       unlockSending = false;
@@ -794,6 +796,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     }).catch(function (err) {
       unlockSending = false;
       sending.fail();
+      XLTrack.step('Unlock request failed: ' + (err && err.message || 'error'));
       note.hidden = false;
       note.textContent = "We couldn't send your photos (" + (err && err.message ? err.message : 'connection problem') + '). Check your signal and tap Unlock again.';
       console.error(err);
@@ -913,6 +916,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     e.preventDefault();
     var miss = missingItems();
     if (miss.count) {
+      XLTrack.step('Tapped Submit, still missing: ' + [].map.call(document.querySelectorAll('#missingBox li'), function (li) { return li.textContent; }).join(', '));
       // Shake the button first, where their finger is, then show what's missing.
       XLSend.nudge(document.querySelector('#checkoutForm button[type="submit"]'));
       setTimeout(function () { miss.first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
@@ -920,6 +924,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     }
 
     var submitBtn = document.querySelector('#checkoutForm button[type="submit"]');
+    XLTrack.step('Tapped Submit');
     var sending = XLSend.start(submitBtn, {
       steps: ['Preparing your photos…', 'Uploading ' + (3 + damageFiles.length + (pickupUpload ? 0 : 5)) + ' photos…', 'Saving your check-in…', 'Almost done…'],
       expected: 15000
@@ -973,6 +978,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         });
       });
     }).then(function() {
+      XLTrack.step('Check-in submitted ✓');
       return sending.done('Check-in complete');
     }).then(function() {
       document.getElementById('checkoutForm').style.display = 'none';
@@ -987,6 +993,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       if (typeof gtag === 'function') gtag('event', 'checkin_photos_submitted');
     }).catch(function(err) {
       sending.fail();
+      XLTrack.step('Submit failed: ' + (err && err.message || 'error'));
       alert('Something went wrong uploading your check-in photos: ' + err.message + '\n\nPlease try again or contact XLane Rentals directly.');
       console.error(err);
     });

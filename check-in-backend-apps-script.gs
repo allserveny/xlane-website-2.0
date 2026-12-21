@@ -87,10 +87,13 @@ function migrateOldNames() {
 var TEAM_SHEET_NAME = 'Team';
 var TEAM_HEADERS = ['Name', 'PIN'];
 var TEAM_MEMBERS = ['Giovanni Naranjo', 'Karina Zhuang'];
-// Link opens: one row each time a renter opens their personal verify,
-// check-in or check-out link (sent by js/link-open.js). No email.
+// Link opens: one row per visit to a renter's personal verify, check-in or
+// check-out link (sent by js/link-open.js), with each step they complete added
+// to the same row, so you can see where someone stopped. No email.
 var OPENS_SHEET_NAME = 'Link Opens';
-var OPENS_HEADERS = ['Opened At', 'Page', 'Name', 'Car', 'Plate', 'Pickup', 'Due Back', 'Device', 'Approx. Location', 'Browser ID', 'Link'];
+var OPENS_HEADERS = ['Opened At', 'Page', 'Name', 'Car', 'Plate', 'Pickup', 'Due Back', 'Device', 'Approx. Location', 'Browser ID', 'Link',
+  'Visit ID', 'Last Step', 'Last Step At', 'Steps'];
+var OPENS_COL = { visit: 12, lastStep: 13, lastAt: 14, steps: 15 };
 var FLEET_SHEET_NAME = 'Fleet';
 var FLEET_HEADERS = ['Car', 'Plate', 'Active', 'Photo'];
 
@@ -294,6 +297,9 @@ function doPost(e) {
     if (data.formType === 'linkOpen') {
       return handleLinkOpen(data);
     }
+    if (data.formType === 'linkStep') {
+      return handleLinkStep(data);
+    }
 
     if (!data.fullName) {
       return jsonResponse({ status: 'error', message: 'Missing full name.' });
@@ -319,12 +325,67 @@ function doPost(e) {
   }
 }
 
-function handleLinkOpen(data) {
-  var clip = function (v, n) { return String(v || '').slice(0, n || 120); };
-  var page = { verify: 'Verify', 'check-in': 'Check-In', 'check-out': 'Check-Out' }[clip(data.page, 20)] || clip(data.page, 20);
+function opensClip(v, n) { return String(v || '').slice(0, n || 120); }
+function opensPage(p) {
+  p = opensClip(p, 20);
+  return { verify: 'Verify', 'check-in': 'Check-In', 'check-out': 'Check-Out' }[p] || p;
+}
+function opensSheet() {
   var sheet = getOrCreateSheet(OPENS_SHEET_NAME, OPENS_HEADERS);
-  sheet.appendRow([new Date(), page, clip(data.fullName), clip(data.car), clip(data.plate, 12), clip(data.pickup), clip(data.dueBack),
-    clip(data.device, 60), clip(data.place, 80), clip(data.browserId, 60), clip(data.link, 500)]);
+  ensureHeaders(sheet, OPENS_HEADERS);
+  return sheet;
+}
+// Row number of a visit, or 0.
+function opensFindVisit(sheet, visitId) {
+  var last = sheet.getLastRow();
+  if (!visitId || last < 2) return 0;
+  var hit = sheet.getRange(2, OPENS_COL.visit, last - 1, 1).createTextFinder(visitId).matchEntireCell(true).findNext();
+  return hit ? hit.getRow() : 0;
+}
+
+function handleLinkOpen(data) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var sheet = opensSheet();
+    var vals = [new Date(), opensPage(data.page), opensClip(data.fullName), opensClip(data.car), opensClip(data.plate, 12),
+      opensClip(data.pickup), opensClip(data.dueBack), opensClip(data.device, 60), opensClip(data.place, 80),
+      opensClip(data.browserId, 60), opensClip(data.link, 500), opensClip(data.visitId, 40)];
+    var row = opensFindVisit(sheet, data.visitId);
+    if (row) {
+      // A step got here first: keep its time as "opened", fill in the rest.
+      vals[0] = sheet.getRange(row, 1).getValue() || vals[0];
+      sheet.getRange(row, 1, 1, vals.length).setValues([vals]);
+    } else {
+      sheet.appendRow(vals);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return jsonResponse({ status: 'ok' });
+}
+
+function handleLinkStep(data) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var sheet = opensSheet();
+    var when = data.at ? new Date(data.at) : new Date();
+    if (isNaN(when.getTime())) when = new Date();
+    var label = opensClip(data.step, 160);
+    var row = opensFindVisit(sheet, data.visitId);
+    if (!row) {
+      sheet.appendRow([when, opensPage(data.page), opensClip(data.fullName), '', '', '', '', '', '', '', '', opensClip(data.visitId, 40)]);
+      row = sheet.getLastRow();
+    }
+    var line = Utilities.formatDate(when, 'America/New_York', 'h:mm:ss a') + '  ' + label;
+    var stepsCell = sheet.getRange(row, OPENS_COL.steps);
+    var prev = String(stepsCell.getValue() || '');
+    stepsCell.setValue(prev ? prev + '\n' + line : line);
+    sheet.getRange(row, OPENS_COL.lastStep, 1, 2).setValues([[label, when]]);
+  } finally {
+    lock.releaseLock();
+  }
   return jsonResponse({ status: 'ok' });
 }
 

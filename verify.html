@@ -441,6 +441,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
 
     var miss = missingItems();
     if (miss.count) {
+      XLTrack.step('Tapped Submit, still missing: ' + [].map.call(document.querySelectorAll('#missingBox li'), function (li) { return li.textContent; }).join(', '));
       // Shake the button first, where their finger is, then show what's missing.
       XLSend.nudge(document.querySelector('#checkinForm button[type="submit"]'));
       setTimeout(function () { miss.first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
@@ -448,6 +449,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     }
 
     var submitBtn = document.querySelector('#checkinForm button[type="submit"]');
+    XLTrack.step('Tapped Submit');
     var sending = XLSend.start(submitBtn, {
       steps: ['Preparing your photos…', 'Uploading your photos…', 'Saving securely…', 'Almost done…'],
       expected: 14000
@@ -490,6 +492,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
         });
       });
     }).then(function() {
+      XLTrack.step('Verification submitted ✓');
       return sending.done('Submitted');
     }).then(function() {
       document.getElementById('checkinForm').style.display = 'none';
@@ -497,6 +500,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       if (typeof fbq !== 'undefined') { fbq('track', 'CompleteRegistration'); }
     }).catch(function(err) {
       sending.fail();
+      XLTrack.step('Submit failed: ' + (err && err.message || 'error'));
       alert('Something went wrong submitting your verification: ' + err.message + '\n\nPlease try again or contact XLane Rentals directly.');
       console.error(err);
     });
