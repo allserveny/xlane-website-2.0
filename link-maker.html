@@ -121,8 +121,17 @@
     <div id="spotStatus"></div>
   </div>
 
+  <div class="card" id="pickCard">
+    <h2><span class="n">4</span>Pickup time</h2>
+    <div class="row">
+      <div><label for="pDate">Date</label><input type="date" id="pDate"></div>
+      <div><label for="pTime">Time</label><select id="pTime"></select></div>
+    </div>
+    <p class="hint">Shown at the top of the renter's check-in page.</p>
+  </div>
+
   <div class="card">
-    <h2><span class="n" id="timeN">4</span>Return time</h2>
+    <h2><span class="n" id="timeN">5</span>Return time</h2>
     <div class="row">
       <div><label for="rDate">Date</label><input type="date" id="rDate"></div>
       <div><label for="rTime">Time</label><select id="rTime"></select></div>
@@ -131,7 +140,7 @@
   </div>
 
   <div class="card">
-    <h2><span class="n" id="pvN">5</span>Check, then send</h2>
+    <h2><span class="n" id="pvN">6</span>Check, then send</h2>
     <div id="pvBox"></div>
     <div class="missing" id="missing"></div>
     <div class="msg" id="msg" hidden></div>
@@ -158,9 +167,9 @@
     b.addEventListener('click', function () {
       mode = b.dataset.mode;
       document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('carCard').hidden = $('spotCard').hidden = (mode === 'return');
-      $('timeN').textContent = mode === 'return' ? '2' : '4';
-      $('pvN').textContent = mode === 'return' ? '3' : '5';
+      $('carCard').hidden = $('spotCard').hidden = $('pickCard').hidden = (mode === 'return');
+      $('timeN').textContent = mode === 'return' ? '2' : '5';
+      $('pvN').textContent = mode === 'return' ? '3' : '6';
       render();
     });
   });
@@ -218,12 +227,14 @@
       var hh = h % 12 || 12, ap = h < 12 ? 'am' : 'pm';
       opts.push('<option value="' + h + ':' + m + '">' + hh + (m ? ':30' : '') + ap + '</option>');
     }
-    $('rTime').innerHTML = '<option value="">Choose…</option>' + opts.join('');
+    $('rTime').innerHTML = $('pTime').innerHTML = '<option value="">Choose…</option>' + opts.join('');
   })();
-  $('rDate').min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('rDate').min = $('pDate').min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-  function returnText() {
-    var d = $('rDate').value, t = $('rTime').value;
+  function returnText() { return whenText('rDate', 'rTime'); }
+  function pickupText() { return whenText('pDate', 'pTime'); }
+  function whenText(dateId, timeId) {
+    var d = $(dateId).value, t = $(timeId).value;
     if (!d || !t) return '';
     var date = new Date(d + 'T12:00:00');
     var hm = t.split(':').map(Number), hh = hm[0] % 12 || 12, ap = hm[0] < 12 ? 'am' : 'pm';
@@ -279,7 +290,7 @@
   var current = { link: '', msg: '' };
   function render() {
     var name = tidyName($('name').value), first = name.split(' ')[0];
-    var when = returnText(), c = carInfo();
+    var when = returnText(), pick = pickupText(), c = carInfo();
     var pinTxt = spot.state === 'ok' ? Number(spot.lat).toFixed(5) + ',' + Number(spot.lng).toFixed(5) : '';
     var loc = spot.address ? 'Near ' + spot.address : '';
     var miss = [];
@@ -288,11 +299,16 @@
       if (!c.car || !c.plate) miss.push('car and plate');
       if (!spot.url || spot.state === 'bad') miss.push('Google Maps pin link');
       else if (spot.state === 'checking') miss.push('a moment while the pin is read');
+      if (!pick) miss.push('pickup date and time');
     }
     if (!when) miss.push('return date and time');
 
     // warnings
     var warns = [];
+    if (mode === 'pickup' && pick && when) {
+      var at = function (d, t) { var hm = $(t).value.split(':').map(Number); var x = new Date($(d).value + 'T00:00:00'); x.setHours(hm[0], hm[1]); return x; };
+      if (at('rDate', 'rTime') <= at('pDate', 'pTime')) warns.push('The return time is before the pickup time. Check the dates.');
+    }
     $('timeWarn').hidden = !warns.length; $('timeWarn').innerHTML = warns.join('<br>');
 
     if (miss.length) {
@@ -309,12 +325,14 @@
       if (c.photos) q.set('ph', String(c.photos));
       if (loc) q.set('loc', loc);
       if (pinTxt) q.set('pin', pinTxt); else q.set('map', spot.url);
+      q.set('pick', pick);
       q.set('time', when);
       link = SITE + '/check-in?' + q.toString();
-      msg = 'Hi ' + first + '! Your ' + c.car + ' (' + c.plate + ') is ready. Open this link to find the car, take your check-in photos, and request the unlock:\n' + link;
+      msg = 'Hi ' + first + '! Your ' + c.car + ' (' + c.plate + ') is ready for pickup ' + pick + '. Open this link to find the car, take your check-in photos, and request the unlock:\n' + link;
       $('pvBox').innerHTML = '<div class="pv"><div class="pv-k">Renter will see</div><div class="pv-car">' + esc(c.car) + '</div><span class="pv-plate">' + esc(c.plate) + '</span>' +
         '<div class="pv-loc">📍 ' + (loc ? esc(loc) : 'Directions open your Maps pin') + '</div>' +
-        '<div class="pv-loc">Hi ' + esc(first) + '! Due back <b>' + esc(when) + '</b></div></div>';
+        '<div class="pv-loc">Pickup: <b>' + esc(pick) + '</b></div>' +
+        '<div class="pv-loc">Due back (in the checklist): <b>' + esc(when) + '</b></div></div>';
     } else {
       q.set('time', when);
       link = SITE + '/check-out?' + q.toString();
@@ -326,7 +344,7 @@
     $('smsBtn').href = 'sms:?&body=' + encodeURIComponent(msg);
     $('testBtn').href = link;
   }
-  ['name', 'carName', 'plate', 'rDate', 'rTime'].forEach(function (id) {
+  ['name', 'carName', 'plate', 'pDate', 'pTime', 'rDate', 'rTime'].forEach(function (id) {
     $(id).addEventListener('input', render); $(id).addEventListener('change', render);
   });
 

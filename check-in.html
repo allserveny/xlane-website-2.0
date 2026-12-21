@@ -198,6 +198,8 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
   .ck-info .ck-plate { margin-top: 0; }
   .ck-info-greet { color: var(--text-body); font-size: 0.95rem; line-height: 1.6; margin-top: 12px; }
   .ck-info-loc { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.92rem; line-height: 1.45; color: #0A1628; }
+  .ck-info-loc.ck-info-next { margin-top: 10px; padding-top: 0; border-top: 0; }
+  .ck-info-loc strong { font-weight: 700; }
   .ck-info-loc .xi { width: 18px; height: 18px; color: #177A7A; flex-shrink: 0; margin-top: 1px; }
   .ck-info .co-zone-dir { background: #3DBFBF; border: 0; color: #0A1628; }
   .ck-info .co-zone-dir .xi { color: #0A1628; }
@@ -285,6 +287,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
       <h1 id="ckInfoName"></h1>
       <span class="ck-plate" id="ckInfoPlate" hidden></span>
       <p class="ck-info-greet" id="ckInfoGreet"></p>
+      <div class="ck-info-loc" id="ckInfoPick" hidden><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Pickup: <strong id="ckInfoPickText"></strong></span></div>
       <div class="ck-info-loc" id="ckInfoLoc" hidden><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span id="ckInfoLocText"></span></div>
       <a class="co-zone-dir" id="ckInfoDir" href="#" target="_blank" rel="noopener" hidden><svg class="xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Directions to your car</a>
     </div>
@@ -598,7 +601,7 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     if (!/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/.test(pin)) pin = '';
     var map = (q.get('map') || '').trim().slice(0, 300);
     if (!/^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com\/maps|maps\.google\.com\/)/i.test(map)) map = '';
-    return { name: g('name'), car: g('car'), plate: g('plate').toUpperCase(), loc: g('loc'), pin: pin, map: map, time: g('time'), photos: parseInt(g('ph'), 10) || 0 };
+    return { name: g('name'), car: g('car'), plate: g('plate').toUpperCase(), loc: g('loc'), pin: pin, map: map, time: g('time'), pick: g('pick'), photos: parseInt(g('ph'), 10) || 0 };
   })();
   (function () {
     var first = CK.name ? CK.name.split(/\s+/)[0] : '';
@@ -639,8 +642,14 @@ src="https://www.facebook.com/tr?id=1013097894449447&ev=PageView&noscript=1"
     if (CK.plate) { var pl = document.getElementById('ckInfoPlate'); pl.textContent = CK.plate; pl.hidden = false; }
     var first = CK.name ? CK.name.split(/\s+/)[0] : '';
     document.getElementById('ckInfoGreet').textContent = (first ? 'Hi ' + first + '! ' : '') +
-      "Find your car, take the outside photos, and we'll unlock it for you." + (CK.time ? ' Due back ' + CK.time + '.' : '');
-    if (CK.loc) { document.getElementById('ckInfoLocText').textContent = CK.loc; document.getElementById('ckInfoLoc').hidden = false; }
+      "Find your car, take the outside photos, and we'll unlock it for you.";
+    // Pickup time up top (the return time is in the "Before you drive" checklist).
+    if (CK.pick) { document.getElementById('ckInfoPickText').textContent = CK.pick; document.getElementById('ckInfoPick').hidden = false; }
+    if (CK.loc) {
+      document.getElementById('ckInfoLocText').textContent = CK.loc;
+      var lr = document.getElementById('ckInfoLoc'); lr.hidden = false;
+      if (CK.pick) lr.classList.add('ck-info-next');
+    }
     var dir = document.getElementById('ckDir');
     if (!dir.hidden) { var d2 = document.getElementById('ckInfoDir'); d2.href = dir.href; d2.hidden = false; }
     if (!CK.plate) return;
