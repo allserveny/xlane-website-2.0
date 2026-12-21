@@ -30,7 +30,7 @@
   input, select { width: 100%; font: inherit; font-size: 16px; color: var(--navy); background: #fff; border: 1px solid var(--field-border); border-radius: 10px; padding: 12px; min-height: 46px; }
   input:focus, select:focus { outline: 2px solid rgba(61,191,191,.5); border-color: var(--teal); }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--slate); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--slate); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
   .seg button { font: inherit; font-weight: 700; font-size: 0.92rem; border: 0; border-radius: 9px; padding: 11px 8px; background: none; color: var(--muted); cursor: pointer; }
   .seg button.on { background: var(--navy); color: #fff; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 12px; border: 0; font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; text-decoration: none; }
@@ -73,7 +73,7 @@
 <header>
   <img src="assets/images/logo.webp" alt="XLane Rentals">
   <h1>Link Maker</h1>
-  <p>Team only · Make a renter's check-in or drop-off link</p>
+  <p>Team only · Make a renter's verify, check-in or drop-off link</p>
 </header>
 
 <main>
@@ -89,8 +89,9 @@
   <div class="card">
     <div class="who" style="margin-bottom:12px;"><span>Signed in as <b id="whoName"></b></span><button type="button" id="signOut">Sign out</button></div>
     <div class="seg" role="tablist">
-      <button type="button" class="on" data-mode="pickup">Pickup (check-in)</button>
-      <button type="button" data-mode="return">Return (drop-off)</button>
+      <button type="button" data-mode="verify">Verify</button>
+      <button type="button" class="on" data-mode="pickup">Check-in</button>
+      <button type="button" data-mode="return">Drop-off</button>
     </div>
   </div>
 
@@ -130,7 +131,7 @@
     <p class="hint">Shown at the top of the renter's check-in page.</p>
   </div>
 
-  <div class="card">
+  <div class="card" id="returnCard">
     <h2><span class="n" id="timeN">5</span>Return time</h2>
     <div class="row">
       <div><label for="rDate">Date</label><input type="date" id="rDate"></div>
@@ -167,9 +168,10 @@
     b.addEventListener('click', function () {
       mode = b.dataset.mode;
       document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('carCard').hidden = $('spotCard').hidden = $('pickCard').hidden = (mode === 'return');
+      $('carCard').hidden = $('spotCard').hidden = $('pickCard').hidden = (mode !== 'pickup');
+      $('returnCard').hidden = (mode === 'verify');
       $('timeN').textContent = mode === 'return' ? '2' : '5';
-      $('pvN').textContent = mode === 'return' ? '3' : '6';
+      $('pvN').textContent = mode === 'verify' ? '2' : mode === 'return' ? '3' : '6';
       render();
     });
   });
@@ -301,7 +303,7 @@
       else if (spot.state === 'checking') miss.push('a moment while the pin is read');
       if (!pick) miss.push('pickup date and time');
     }
-    if (!when) miss.push('return date and time');
+    if (!when && mode !== 'verify') miss.push('return date and time');
 
     // warnings
     var warns = [];
@@ -333,6 +335,10 @@
         '<div class="pv-loc">📍 ' + (loc ? esc(loc) : 'Directions open your Maps pin') + '</div>' +
         '<div class="pv-loc">Pickup: <b>' + esc(pick) + '</b></div>' +
         '<div class="pv-loc">Due back (in the checklist): <b>' + esc(when) + '</b></div></div>';
+    } else if (mode === 'verify') {
+      link = SITE + '/verify?' + q.toString();
+      msg = 'Hi ' + first + '! To confirm your XLane reservation, please complete your verification here. It takes about 2 minutes:\n' + link;
+      $('pvBox').innerHTML = '<div class="pv"><div class="pv-k">Renter will see</div><div class="pv-greet">The verification page. We\'ll see in the Link Opens tab when ' + esc(first) + ' opens it.</div></div>';
     } else {
       q.set('time', when);
       link = SITE + '/check-out?' + q.toString();
@@ -342,7 +348,7 @@
     current = { link: link, msg: msg };
     $('msg').textContent = msg; $('msg').hidden = false; $('actions').hidden = false;
     $('smsBtn').href = 'sms:?&body=' + encodeURIComponent(msg);
-    $('testBtn').href = link;
+    $('testBtn').href = link + '&t=1';
   }
   ['name', 'carName', 'plate', 'pDate', 'pTime', 'rDate', 'rTime'].forEach(function (id) {
     $(id).addEventListener('input', render); $(id).addEventListener('change', render);

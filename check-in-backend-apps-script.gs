@@ -87,6 +87,10 @@ function migrateOldNames() {
 var TEAM_SHEET_NAME = 'Team';
 var TEAM_HEADERS = ['Name', 'PIN'];
 var TEAM_MEMBERS = ['Giovanni Naranjo', 'Karina Zhuang'];
+// Link opens: one row each time a renter opens their personal verify,
+// check-in or check-out link (sent by js/link-open.js). No email.
+var OPENS_SHEET_NAME = 'Link Opens';
+var OPENS_HEADERS = ['Opened At', 'Page', 'Name', 'Car', 'Plate', 'Pickup', 'Due Back', 'Device', 'Approx. Location', 'Browser ID', 'Link'];
 var FLEET_SHEET_NAME = 'Fleet';
 var FLEET_HEADERS = ['Car', 'Plate', 'Active', 'Photo'];
 
@@ -287,6 +291,10 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
 
+    if (data.formType === 'linkOpen') {
+      return handleLinkOpen(data);
+    }
+
     if (!data.fullName) {
       return jsonResponse({ status: 'error', message: 'Missing full name.' });
     }
@@ -309,6 +317,15 @@ function doPost(e) {
   } catch (err) {
     return jsonResponse({ status: 'error', message: err.message });
   }
+}
+
+function handleLinkOpen(data) {
+  var clip = function (v, n) { return String(v || '').slice(0, n || 120); };
+  var page = { verify: 'Verify', 'check-in': 'Check-In', 'check-out': 'Check-Out' }[clip(data.page, 20)] || clip(data.page, 20);
+  var sheet = getOrCreateSheet(OPENS_SHEET_NAME, OPENS_HEADERS);
+  sheet.appendRow([new Date(), page, clip(data.fullName), clip(data.car), clip(data.plate, 12), clip(data.pickup), clip(data.dueBack),
+    clip(data.device, 60), clip(data.place, 80), clip(data.browserId, 60), clip(data.link, 500)]);
+  return jsonResponse({ status: 'ok' });
 }
 
 function handleVerification(data) {
