@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
-  :root { --navy: #0A1628; --teal: #3DBFBF; --teal-text: #177A7A; --border: #D8E4EE; --slate: #F0F4F8; --muted: #5B6B7F;
+  :root { --navy: #0A1628; --teal: #3DBFBF; --teal-text: #177A7A; --border: #D8E4EE; --field-border: #7F91A6; --slate: #F0F4F8; --muted: #5B6B7F;
     --navy-spot: radial-gradient(65% 120% at 50% 0%, #1A3A66 0%, #12284A 38%, #0A1628 78%); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: var(--slate); }
@@ -67,6 +67,7 @@
   .spot-ok { margin-top: 10px; background: #F0F7F7; border: 1px solid rgba(23,122,122,.3); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; line-height: 1.45; }
   .spot-ok a { color: var(--teal-text); font-weight: 700; }
   .missing { font-size: 0.86rem; color: var(--muted); text-align: center; padding: 6px 0; }
+  .time-x { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -126,7 +127,7 @@
     <h2><span class="n">4</span>Pickup time</h2>
     <div class="row">
       <div><label for="pDate">Date</label><input type="date" id="pDate"></div>
-      <div><label for="pTime">Time</label><select id="pTime"></select></div>
+      <div><label for="pTime">Time</label><select id="pTime"></select><input type="time" id="pTimeX" class="time-x" hidden aria-label="Other pickup time"></div>
     </div>
     <p class="hint">Shown at the top of the renter's check-in page.</p>
   </div>
@@ -135,7 +136,7 @@
     <h2><span class="n" id="timeN">5</span>Return time</h2>
     <div class="row">
       <div><label for="rDate">Date</label><input type="date" id="rDate"></div>
-      <div><label for="rTime">Time</label><select id="rTime"></select></div>
+      <div><label for="rTime">Time</label><select id="rTime"></select><input type="time" id="rTimeX" class="time-x" hidden aria-label="Other return time"></div>
     </div>
     <div class="warn" id="timeWarn" hidden></div>
   </div>
@@ -229,19 +230,33 @@
       var hh = h % 12 || 12, ap = h < 12 ? 'am' : 'pm';
       opts.push('<option value="' + h + ':' + m + '">' + hh + (m ? ':30' : '') + ap + '</option>');
     }
-    $('rTime').innerHTML = $('pTime').innerHTML = '<option value="">Choose…</option>' + opts.join('');
+    // "Other time" is for rare exceptions outside the usual hours.
+    $('rTime').innerHTML = $('pTime').innerHTML = '<option value="">Choose…</option>' + opts.join('') + '<option value="other">Other time…</option>';
   })();
+  ['pTime', 'rTime'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      var x = $(id + 'X'); x.hidden = this.value !== 'other';
+      if (!x.hidden) x.focus();
+    });
+  });
+  // The chosen time as "H:MM", from the list or the "Other time" box.
+  function tval(id) { var v = $(id).value; return v === 'other' ? $(id + 'X').value : v; }
+  function isException(id) {
+    if ($(id).value !== 'other' || !$(id + 'X').value) return false;
+    var hm = $(id + 'X').value.split(':').map(Number), mins = hm[0] * 60 + hm[1];
+    return mins < 9 * 60 || mins > 20 * 60;
+  }
   $('rDate').min = $('pDate').min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   function returnText() { return whenText('rDate', 'rTime'); }
   function pickupText() { return whenText('pDate', 'pTime'); }
   function whenText(dateId, timeId) {
-    var d = $(dateId).value, t = $(timeId).value;
+    var d = $(dateId).value, t = tval(timeId);
     if (!d || !t) return '';
     var date = new Date(d + 'T12:00:00');
     var hm = t.split(':').map(Number), hh = hm[0] % 12 || 12, ap = hm[0] < 12 ? 'am' : 'pm';
     var day = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
-    return day + ' at ' + hh + (hm[1] ? ':30' : '') + ap;
+    return day + ' at ' + hh + (hm[1] ? ':' + String(hm[1]).padStart(2, '0') : '') + ap;
   }
 
   // ── Google Maps pin link → exact coordinates + nearest address ──
@@ -308,9 +323,11 @@
     // warnings
     var warns = [];
     if (mode === 'pickup' && pick && when) {
-      var at = function (d, t) { var hm = $(t).value.split(':').map(Number); var x = new Date($(d).value + 'T00:00:00'); x.setHours(hm[0], hm[1]); return x; };
+      var at = function (d, t) { var hm = tval(t).split(':').map(Number); var x = new Date($(d).value + 'T00:00:00'); x.setHours(hm[0], hm[1]); return x; };
       if (at('rDate', 'rTime') <= at('pDate', 'pTime')) warns.push('The return time is before the pickup time. Check the dates.');
     }
+    if (mode === 'pickup' && isException('pTime')) warns.push('Pickup is outside the usual 9am–8pm hours. Make sure someone can unlock the car then.');
+    if (mode !== 'verify' && isException('rTime')) warns.push('Return is outside the usual 9am–8pm hours. Make sure someone can lock the car then.');
     $('timeWarn').hidden = !warns.length; $('timeWarn').innerHTML = warns.join('<br>');
 
     if (miss.length) {
@@ -350,7 +367,7 @@
     $('smsBtn').href = 'sms:?&body=' + encodeURIComponent(msg);
     $('testBtn').href = link + '&t=1';
   }
-  ['name', 'carName', 'plate', 'pDate', 'pTime', 'rDate', 'rTime'].forEach(function (id) {
+  ['name', 'carName', 'plate', 'pDate', 'pTime', 'pTimeX', 'rDate', 'rTime', 'rTimeX'].forEach(function (id) {
     $(id).addEventListener('input', render); $(id).addEventListener('change', render);
   });
 
