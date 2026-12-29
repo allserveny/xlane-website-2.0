@@ -294,15 +294,22 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
 
-    if (data.formType === 'linkOpen') {
-      return handleLinkOpen(data);
-    }
-    if (data.formType === 'linkStep') {
-      return handleLinkStep(data);
+    if (data.formType === 'linkOpen' || data.formType === 'linkStep') {
+      if (!data.visitId || ['verify', 'check-in', 'check-out'].indexOf(String(data.page)) < 0) {
+        return jsonResponse({ status: 'error', message: 'Invalid request.' });
+      }
+      return data.formType === 'linkOpen' ? handleLinkOpen(data) : handleLinkStep(data);
     }
 
-    if (!data.fullName) {
+    if (!data.fullName || String(data.fullName).trim().length < 2) {
       return jsonResponse({ status: 'error', message: 'Missing full name.' });
+    }
+
+    // Turn away incomplete or made-up requests (e.g. someone posting to this
+    // address directly) before anything is saved.
+    var invalid = submissionProblem(data);
+    if (invalid) {
+      return jsonResponse({ status: 'error', message: invalid });
     }
 
     migrateOldNames();
@@ -387,6 +394,34 @@ function handleLinkStep(data) {
     lock.releaseLock();
   }
   return jsonResponse({ status: 'ok' });
+}
+
+// Each form must include the photos its page requires. Returns a message
+// for anything missing, or '' if the submission is complete.
+var KNOWN_FORM_TYPES = ['verification', 'unlockRequest', 'pickup', 'checkout', 'lockRequest'];
+function isPhoto(v) {
+  return typeof v === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(v) && v.length > 2000;
+}
+function submissionProblem(data) {
+  var type = data.formType || 'verification';
+  if (KNOWN_FORM_TYPES.indexOf(type) < 0) return 'Unknown form.';
+  var need = {
+    verification: ['selfiePhoto', 'cardFront', 'cardBack'],
+    unlockRequest: ['photoFront', 'photoBack', 'photoDriver', 'photoPassenger', 'photoSelfie'],
+    pickup: ['photoDashboard', 'photoInteriorFront', 'photoInteriorBack']
+      .concat(data.pickupFolderId ? [] : ['photoFront', 'photoBack', 'photoDriver', 'photoPassenger']),
+    checkout: ['photoFront', 'photoBack', 'photoDriver', 'photoPassenger', 'photoDashboard',
+      'photoParking', 'photoInteriorFront', 'photoInteriorBack'],
+    lockRequest: []
+  }[type];
+  var missing = need.filter(function (k) { return !isPhoto(data[k]); });
+  return missing.length ? 'Missing required photos: ' + missing.join(', ') : '';
+}
+
+// Every real submission from the website carries device details. Anything
+// without them was sent some other way, so it's flagged in Risk Flags.
+function notFromWebsiteFlag(meta, flags) {
+  if (!meta || (!meta.browserId && !meta.device)) flags.unshift('NOT SENT FROM THE WEBSITE (no device details)');
 }
 
 function handleVerification(data) {
@@ -474,6 +509,7 @@ function sendVerificationEmail(data, timestamp, row, folderUrl, sheet) {
 // verification row.
 function verificationMetaCells(meta, fullName) {
   var flags = browserIdMatchFlags(meta, fullName);
+  notFromWebsiteFlag(meta, flags);
   var device = meta.device || {};
   var photos = meta.photos || {};
   var gps = gpsCells(meta, flags);
@@ -591,6 +627,7 @@ function photoDateText(p, label, maxAgeMinutes, flags) {
 // check-in or check-out row.
 function vehicleMetaCells(meta, fullName) {
   var flags = browserIdMatchFlags(meta, fullName);
+  notFromWebsiteFlag(meta, flags);
   var device = meta.device || {};
   var photos = meta.photos || {};
   var gps = gpsCells(meta, flags);
