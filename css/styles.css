@@ -437,7 +437,7 @@
   .info-box p strong { color: #136037; }
   .success-screen { text-align: center; padding: 40px 0; display: none; }
   .success-icon { font-size: 3.5rem; margin-bottom: 16px; }
-  .success-screen h2 { font-size: 1.8rem; font-weight: 800; color: var(--navy); margin-bottom: 10px; }
+  .success-screen h2 { font-size: 1.8rem; font-weight: 800; color: var(--navy); letter-spacing: -0.02em; margin-bottom: 10px; }
   .success-screen p { color: var(--text-muted); line-height: 1.7; max-width: 420px; margin: 0 auto 28px; }
 
   /* ══════════════════════════════
