@@ -1553,3 +1553,21 @@ nav { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0
   box-shadow: 0 12px 26px rgba(10,22,40,0.22);
 }
 .btn-navy:focus-visible, .btn-outline-navy:focus-visible { outline: 2px solid #3DBFBF; outline-offset: 2px; }
+
+/* ── Homepage "one accent" color rule: teal = clickable only ── */
+.one-accent .hero h1 em { color: inherit; text-shadow: inherit; }
+.one-accent .hero-badge { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.25); }
+.one-accent .hero-badge::before { background: rgba(255,255,255,0.85); }
+.one-accent .hero-trust-ico { color: #fff; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.3); }
+.one-accent .hero-trust-ico svg { color: #fff; stroke: #fff; border-color: rgba(255,255,255,0.3); }
+.one-accent .section-eyebrow, .one-accent .sys-k { color: var(--text-muted); }
+.one-accent .sys-num, .one-accent .sys-num svg { color: #fff; }
+.one-accent .fleet-tag .ft-ic, .one-accent .pk-pin svg { stroke: var(--text-muted); }
+.one-accent .pk-opt-name .xi-inline { color: var(--text-muted); }
+.one-accent .fleet-cta { background: var(--amber); color: var(--navy); }
+.one-accent .fleet-cta span { color: inherit; }
+.one-accent .fleet-cta:hover { background: var(--amber-light); color: var(--navy); }
+.one-accent .member-banner-ico { background: rgba(255,255,255,0.12); color: #fff; }
+.one-accent .member-banner-cta { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,0.45); padding: 10px 18px; }
+.one-accent .sys-step::before { background: linear-gradient(rgba(92,112,128,0.45), rgba(92,112,128,0.12)); }
+.one-accent .hero-v2 .hero-trust-item .hero-trust-ico svg.xi { stroke: #fff; color: #fff; }
